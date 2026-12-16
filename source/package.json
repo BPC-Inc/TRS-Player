@@ -1,0 +1,22 @@
+{
+  "name": "trs80-player",
+  "version": "1.6.0",
+  "description": "The emulator page of the TRS-80 Player WordPress plugin: runs TRS-80 programs in the browser, with an on-screen keyboard.",
+  "author": "Steve Brown <steve@80retro.com> (https://stevebrown.net/)",
+  "license": "GPL-2.0-or-later",
+  "homepage": "https://80retro.com/trs80-player/",
+  "private": true,
+  "scripts": {
+    "check": "tsc -p .",
+    "build": "tsc -p . && esbuild player.ts --bundle --minify --format=iife --target=es2020 --legal-comments=none --banner:js=\"/*! TRS-80 Player emulator page. Copyright (C) 2026 Steve Brown, GPL-2.0-or-later. Includes the TRS-80 emulator by Lawrence Kesteloot and Strongly Typed Events by Kees C. Bakker (MIT). See THIRD-PARTY-LICENSES.txt. Source: the plugin's source folder. */\" --outfile=../player/trs80-player.js"
+  },
+  "dependencies": {
+    "trs80-base": "2.3.1",
+    "trs80-emulator": "2.3.1",
+    "trs80-emulator-web": "2.3.1"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "typescript": "4.9.5"
+  }
+}

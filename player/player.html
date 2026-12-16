@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<!--
+  TRS-80 Player: the emulator page, shown in the popup, a window or an embedded frame.
+  Author: Steve Brown <steve@80retro.com> (https://stevebrown.net/)
+  Copyright (C) 2026 Steve Brown. License: GPL-2.0-or-later (see LICENSE).
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>TRS-80 Model I</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #1a1a1a; color: #ddd;
+               font-family: system-ui, sans-serif; }
+  body { display: flex; flex-direction: column; overflow: hidden; touch-action: manipulation; }
+  #stage { flex: 1 1 0; min-height: 0; position: relative; overflow: hidden;
+           display: flex; align-items: center; justify-content: center; }
+  #screen { position: relative; flex: none; transform-origin: center; }
+  #start { position: absolute; inset: 0; z-index: 10; display: flex; flex-direction: column;
+           align-items: center; justify-content: center; gap: 8px; cursor: pointer;
+           background: rgba(0,0,0,.75); border: 0; color: #fff; font: inherit; }
+  #start b { font-size: 44px; } #start span { font-size: 24px; opacity: .8; }
+  #message { position: absolute; left: 8px; right: 8px; bottom: 8px; z-index: 11;
+             background: #7a1f1f; color: #fff; padding: 10px 16px; font-size: 24px; }
+  #tools { position: absolute; right: 6px; bottom: 6px; z-index: 20; display: flex; gap: 6px; }
+  .tool { width: 40px; height: 30px;
+                padding: 0; border: 1px solid #555; border-radius: 5px; background: rgba(40,40,40,.85);
+                color: #ccc; cursor: pointer; opacity: .55; display: flex; align-items: center; justify-content: center; }
+  .tool:hover, .tool:focus-visible, .tool[aria-pressed="true"] { opacity: 1; }
+  .tool svg { width: 26px; height: 18px; }
+  .tool[hidden] { display: none; }
+  #fs-toggle svg { width: 18px; height: 18px; }
+  #fs-toggle .fs-exit, #fs-toggle[aria-pressed="true"] .fs-enter { display: none; }
+  #fs-toggle[aria-pressed="true"] .fs-exit { display: block; }
+  body.touch .trs80-emulator-control-panel-panel { pointer-events: none; }
+  body.touch.panel-open .trs80-emulator-control-panel-panel { opacity: 1; pointer-events: auto; }
+
+  /* On-screen keyboard. Key height follows the window so the screen keeps most of the room. */
+  #keyboard { flex: none; padding: 4px 4px calc(4px + env(safe-area-inset-bottom)); background: #111;
+              --kh: clamp(26px, min(7.5vh, 6.4vw), 58px); }
+  @media (orientation: portrait) { #keyboard { --kh: clamp(34px, 6.5vh, 58px); } }
+  #keyboard[hidden] { display: none; }
+  .kbd { max-width: 1000px; margin: 0 auto; display: flex; flex-direction: column; gap: 4px;
+         user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: none; }
+  .kbd-row { display: flex; gap: 4px; }
+  .kbd-key { flex: 1 1 0; min-width: 0; height: var(--kh); box-sizing: border-box; position: relative;
+             display: flex; align-items: center; justify-content: center; border-radius: 5px;
+             background: #3b3b3b; border-bottom: 3px solid #222; color: #eee; cursor: pointer;
+             font: 600 calc(var(--kh) * .42)/1 system-ui, sans-serif; }
+  .kbd-key.fn { background: #2b2b2b; color: #ccc; font-size: min(calc(var(--kh) * .3), 2.6vw); letter-spacing: .02em; }
+  .kbd-key.space { background: #444; }
+  .kbd-key.arrow { font-size: calc(var(--kh) * .5); color: #eee; }
+  .kbd-top { position: absolute; top: 2px; left: 0; right: 0; text-align: center;
+             font-size: calc(var(--kh) * .24); color: #999; }
+  .kbd-top + .kbd-label { margin-top: calc(var(--kh) * .22); }
+  .kbd.shifted .kbd-top { color: #ffd34d; }
+  .kbd-key.shift.on { background: #6a5a1e; color: #fff; }
+  .kbd-key.shift.locked { background: #a3801b; color: #000; }
+  .kbd-key.down { background: #1d6b3a; border-bottom-width: 1px; transform: translateY(2px); }
+</style>
+</head>
+<body>
+  <div id="stage">
+    <div id="screen">
+      <button id="start" type="button"><b>&#9654; Click to run</b><span>Then type on your keyboard. Hover for reset and settings.</span></button>
+      <div id="message" hidden></div>
+    </div>
+    <div id="tools">
+      <button id="fs-toggle" class="tool" type="button" aria-pressed="false" title="Full screen"><svg class="fs-enter" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M1 6V1h5M12 1h5v5M17 12v5h-5M6 17H1v-5"/></svg><svg class="fs-exit" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 1v5H1M17 6h-5V1M12 17v-5h5M1 12h5v5"/></svg></button>
+  <button id="kbd-toggle" class="tool" type="button" aria-pressed="false" title="Show a keyboard"><svg viewBox="0 0 26 18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="1" y="1" width="24" height="16" rx="2"/><path d="M5 6h2M9 6h2M13 6h2M17 6h2M21 6h0M5 10h2M9 10h2M13 10h2M17 10h4M8 14h10" stroke-linecap="round"/></svg></button>
+    </div>
+  </div>
+  <div id="keyboard" hidden></div>
+  <!-- The version makes browsers load the new script after an update. -->
+  <script src="trs80-player.js?v=1.6"></script>
+</body>
+</html>

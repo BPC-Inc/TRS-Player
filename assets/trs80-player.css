@@ -1,0 +1,205 @@
+/*
+ * TRS-80 Player: Play buttons, the popup, and the list of programs.
+ * Author: Steve Brown <steve@80retro.com> (https://stevebrown.net/)
+ * Copyright (C) 2026 Steve Brown. License: GPL-2.0-or-later (see LICENSE).
+ */
+
+.trs80-play {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5em;
+    padding: 0.6em 1.3em;
+    border: 0;
+    border-radius: 4px;
+    background: #1d6b3a;
+    color: #fff;
+    font: inherit;
+    font-weight: 600;
+    line-height: 1.2;
+    cursor: pointer;
+}
+.trs80-play:hover { background: #15552d; }
+.trs80-play:focus-visible { outline: 3px solid #f0b429; outline-offset: 2px; }
+.trs80-download {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5em;
+    padding: 0.6em 1.3em;
+    border: 0;
+    border-radius: 4px;
+    background: #7d4f4f;
+    color: #fff !important;
+    font: inherit;
+    font-weight: 600;
+    line-height: 1.2;
+    text-decoration: none !important;
+    cursor: pointer;
+}
+.trs80-download:hover { background: #643c3c; }
+.trs80-download:focus-visible { outline: 3px solid #f0b429; outline-offset: 2px; }
+.trs80-download-icon {
+    position: relative;
+    width: 0.8em;
+    height: 0.9em;
+    border-bottom: 2px solid currentColor;
+}
+.trs80-download-icon::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 0;
+    width: 2px;
+    height: 0.55em;
+    margin-left: -1px;
+    background: currentColor;
+}
+.trs80-download-icon::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 0.4em;
+    margin-left: -0.3em;
+    border-style: solid;
+    border-width: 0.3em 0.3em 0 0.3em;
+    border-color: currentColor transparent transparent transparent;
+}
+.trs80-play-wrap .trs80-play,
+.trs80-play-wrap .trs80-download { margin: 0 0.4em 0.4em 0; }
+
+/* Icon-only buttons: just the image. */
+.trs80-play.trs80-icon-button,
+.trs80-download.trs80-icon-button {
+    padding: 0;
+    gap: 0;
+    background: none;
+    border-radius: 6px;
+    vertical-align: middle;
+    transition: transform 0.1s, filter 0.1s;
+}
+.trs80-play.trs80-icon-button:hover,
+.trs80-download.trs80-icon-button:hover { background: none; transform: scale(1.06); filter: brightness(1.08); }
+.trs80-icon-button img { display: block; max-width: none; margin: 0; border: 0; box-shadow: none; }
+
+.trs80-play-icon {
+    width: 0;
+    height: 0;
+    border-style: solid;
+    border-width: 0.4em 0 0.4em 0.65em;
+    border-color: transparent transparent transparent currentColor;
+}
+
+/* The popup over the page. */
+html.trs80-modal-open { overflow: hidden; }
+.trs80-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 100000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 0, 0, 0.8);
+}
+.trs80-modal-dialog {
+    display: flex;
+    flex-direction: column;
+    background: #1a1a1a;
+    border-radius: 6px;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6);
+    overflow: hidden;
+}
+.trs80-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1em;
+    padding: 6px 8px 6px 14px;
+    color: #eee;
+    font-family: system-ui, sans-serif;
+    font-size: 15px;
+}
+.trs80-modal-title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.trs80-modal-close {
+    flex: none;
+    width: 34px;
+    height: 34px;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: #ccc;
+    font-size: 26px;
+    line-height: 1;
+    cursor: pointer;
+}
+.trs80-modal-close:hover, .trs80-modal-close:focus-visible { background: #333; color: #fff; }
+.trs80-modal-screen {
+    display: block;
+    /* As big as fits, keeping the screen's 4:3 shape. 90px is the header and help line. */
+    width: min(94vw, calc((94vh - 90px) * 4 / 3), 1100px);
+    aspect-ratio: 4 / 3;
+    border: 0;
+    background: #1a1a1a;
+}
+/* With the on-screen keyboard: use the whole height for the screen and the keyboard under it. */
+.trs80-with-kbd .trs80-modal-screen {
+    width: min(96vw, 1100px);
+    height: calc(100vh - 70px);
+    height: calc(100dvh - 70px);
+    aspect-ratio: auto;
+}
+.trs80-with-kbd .trs80-modal-help { display: none; }
+/* An embedded player that may show the keyboard needs to be taller. */
+@media (pointer: coarse) {
+    iframe.trs80-player.trs80-kbd-auto { aspect-ratio: 4 / 5 !important; }
+}
+iframe.trs80-player.trs80-kbd-show { aspect-ratio: 4 / 5 !important; }
+
+.trs80-modal-help {
+    padding: 6px 14px 8px;
+    color: #999;
+    font-family: system-ui, sans-serif;
+    font-size: 13px;
+}
+
+/* [trs80_programs]: a grid of cards. */
+.trs80-programs {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 1.5em;
+    margin: 1.5em 0;
+}
+.trs80-program-card {
+    display: flex;
+    flex-direction: column;
+    padding: 1em;
+    border: 1px solid rgba(128, 128, 128, 0.35);
+    border-radius: 6px;
+}
+.trs80-program-thumb img { display: block; width: 100%; height: auto; border-radius: 4px; }
+.trs80-program-title { margin: 0.6em 0 0.3em; }
+.trs80-program-excerpt { flex: 1; margin: 0 0 1em; }
+.trs80-program-actions { display: flex; align-items: center; gap: 1em; flex-wrap: wrap; margin: 0; }
+
+/* Stretched over the whole window (where the browser has no full screen for it, as on iPhones). */
+html.trs80-maximized-open, html.trs80-maximized-open body { overflow: hidden; }
+.trs80-modal.trs80-maximized { padding: 0; }
+.trs80-modal.trs80-maximized .trs80-modal-dialog { width: 100vw; height: 100vh; height: 100dvh; border-radius: 0; }
+.trs80-modal.trs80-maximized .trs80-modal-screen {
+    width: 100%;
+    height: auto;
+    flex: 1 1 0;
+    min-height: 0;
+    aspect-ratio: auto;
+}
+.trs80-modal.trs80-maximized .trs80-modal-help { display: none; }
+iframe.trs80-player.trs80-maximized {
+    position: fixed;
+    inset: 0;
+    z-index: 100000;
+    width: 100vw !important;
+    height: 100vh !important;
+    height: 100dvh !important;
+    max-width: none !important;
+    aspect-ratio: auto !important;
+    margin: 0 !important;
+    background: #1a1a1a;
+}

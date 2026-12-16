@@ -1,0 +1,14 @@
+# Build tools for the emulator page (npm install in source/ restores them)
+node_modules/
+source/node_modules/
+
+# Plugin zips made for upload
+*.zip
+
+# Editors and operating systems
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*~
