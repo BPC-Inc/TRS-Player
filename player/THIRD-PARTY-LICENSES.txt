@@ -1,0 +1,66 @@
+Third-party software in player/trs80-player.js
+==============================================
+
+player/trs80-player.js is built from TRS-80 Player's own code (source/, GPL-2.0-or-later)
+and the npm packages below, all under the MIT license. Their notices follow.
+
+------------------------------------------------------------------------------
+Lawrence Kesteloot's TRS-80 emulator
+https://github.com/lkesteloot/trs80
+Packages: trs80-emulator 2.3.1, trs80-emulator-web 2.3.1, trs80-base 2.3.1, z80-emulator 2.3.0, z80-base 2.0.1, teamten-ts-utils 1.0.3
+
+MIT License
+
+Copyright (c) 2019 Lawrence Kesteloot
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+------------------------------------------------------------------------------
+Strongly Typed Events for TypeScript
+https://github.com/KeesCBakker/Strongly-Typed-Events-for-TypeScript
+Packages: strongly-typed-events 1.7.3, ste-core 1.7.3, ste-events 1.7.3, ste-signals 1.7.3, ste-simple-events 1.7.3
+
+MIT License
+
+Copyright (c) 2016 Kees C. Bakker
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+------------------------------------------------------------------------------
+TRS-80 ROMs
+
+The trs80-emulator package contains images of the TRS-80 Model I (Level I and Level II
+BASIC), Model III and Model 4 ROMs, which are included in player/trs80-player.js. They were
+written by Tandy/Radio Shack and Microsoft and are not covered by the MIT license above.
