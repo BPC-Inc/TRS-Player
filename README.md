@@ -116,7 +116,7 @@ pixels, default 640). An embedded player is taller on phones and tablets, to fit
 - The program file must be on your own site (the Media Library is fine).
 
 ## Credits and license
-TRS-80 Player is by Steve Brown <steve@80retro.com> (https://stevebrown.net/),
+TRS-80 Player is by Steve Brown <steve@80retro.com> (https://80retro.com/),
 https://80retro.com/trs80-player/. It is free software under the GNU General Public
 License, version 2 or later (see `LICENSE`).
 
