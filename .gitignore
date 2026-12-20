@@ -2,8 +2,9 @@
 node_modules/
 source/node_modules/
 
-# Plugin zips made for upload
+# Plugin zips made for upload, except the released one kept in the repository
 *.zip
+!/trs80-player.zip
 
 # Editors and operating systems
 .DS_Store
