@@ -189,7 +189,8 @@ function main(): void {
         });
     }
 
-    // Whether the video memory (0x3C00, 1 KB on all models) shows this text.
+    // Whether the video memory (0x3C00, 1 KB on all models) shows this text, ignoring case:
+    // the Model III ROM asks "Cass?" and the Model 4 ROM "Cass ?", both in lower case.
     const screenShows = (text: string): boolean => {
         let s = "";
         for (let i = 0; i < 1024; i++) {
@@ -197,7 +198,7 @@ function main(): void {
             // The Model I without lower case shows 0x00-0x1F as upper-case letters.
             s += String.fromCharCode(c < 0x20 ? c + 0x40 : c);
         }
-        return s.includes(text);
+        return s.toUpperCase().includes(text.toUpperCase());
     };
 
     // Run a Basic program: answer the start-up questions, wait for READY, load it, type RUN.
@@ -214,9 +215,9 @@ function main(): void {
             if (id !== runId) {
                 return;
             }
-            if (!answered && (level1 || screenShows("SIZE?") || screenShows("CASS?"))) {
+            if (!answered && (level1 || screenShows("SIZE?") || screenShows("CASS"))) {
                 // Level I Basic asks nothing; Level II Model I asks MEMORY SIZE?;
-                // Model III asks CASS? and MEMORY SIZE?.
+                // Model III and 4 ask Cass? and Memory size?.
                 answered = true;
                 if (!level1) {
                     keyboard.simulateKeyboardText(model1 ? "\n" : "\n\n");

@@ -1,6 +1,6 @@
 {
   "name": "trs80-player",
-  "version": "1.6.0",
+  "version": "1.6.1",
   "description": "The emulator page of the TRS-80 Player WordPress plugin: runs TRS-80 programs in the browser, with an on-screen keyboard.",
   "author": "Steve Brown <steve@80retro.com> (https://stevebrown.net/)",
   "license": "GPL-2.0-or-later",
