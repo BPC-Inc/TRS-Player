@@ -5,6 +5,8 @@ with a description and a Play button that opens the emulator in a popup.
 
 ## Install or update
 **Plugins → Add New → Upload Plugin**, choose `trs80-player.zip`, then **Activate**.
+The current version's `trs80-player.zip` is in this repository (on GitHub, open it and click
+**Download raw file**).
 (To update, deactivate and delete the old version first. Your programs and settings stay.)
 
 ### Installing from GitHub
