@@ -4,7 +4,7 @@ Tags: trs-80, emulator, retro computing, vintage computer, basic
 Requires at least: 6.0
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 1.6
+Stable tag: 1.6.1
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -98,6 +98,9 @@ The plugin lets the Media Library accept TRS-80 files for users who can upload f
 6. Settings → TRS-80 Player.
 
 == Changelog ==
+
+= 1.6.1 =
+* Fix: BASIC programs on the Model III and Model 4 waited at the Cass? question and never ran.
 
 = 1.6 =
 * A download link for each program (a zip on your site or a repository), shown as a Download button beside Play.

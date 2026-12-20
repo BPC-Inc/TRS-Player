@@ -3,7 +3,7 @@
  * Plugin Name:       TRS-80 Player
  * Plugin URI:        https://80retro.com/trs80-player/
  * Description:       Run TRS-80 programs in an emulator on your site. Adds a "TRS-80 Programs" section with a page and a Play button for each program, plus the [trs80], [trs80_play] and [trs80_programs] shortcodes.
- * Version:           1.6
+ * Version:           1.6.1
  * Requires at least: 6.0
  * Requires PHP:      7.4
  * Author:            80retro
@@ -33,7 +33,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'TRS80_PLAYER_VERSION', '1.6' );
+define( 'TRS80_PLAYER_VERSION', '1.6.1' );
 define( 'TRS80_PLAYER_POST_TYPE', 'trs80_program' );
 
 /* ------------------------------------------------------------------------
