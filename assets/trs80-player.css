@@ -36,6 +36,22 @@
     cursor: pointer;
 }
 .trs80-download:hover { background: #643c3c; }
+/* The Download button is a link, so themes' and sites' link colors reach it (the Play button
+   is a <button>, which they don't). Keep it white on brown in every state, over rules such as
+   ".entry-content a:hover { color: ... !important }". */
+html body a.trs80-download.trs80-download,
+html body a.trs80-download.trs80-download:link,
+html body a.trs80-download.trs80-download:visited,
+html body a.trs80-download.trs80-download:hover,
+html body a.trs80-download.trs80-download:focus,
+html body a.trs80-download.trs80-download:active {
+    color: #fff !important;
+    text-decoration: none !important;
+    border-bottom: 0 !important;
+    box-shadow: none !important;
+    background-image: none !important;
+    text-shadow: none !important;
+}
 .trs80-download:focus-visible { outline: 3px solid #f0b429; outline-offset: 2px; }
 .trs80-download-icon {
     position: relative;
