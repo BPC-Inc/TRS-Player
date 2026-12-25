@@ -2,9 +2,9 @@
 Contributors: 80retro
 Tags: trs-80, emulator, retro computing, vintage computer, basic
 Requires at least: 6.0
-Tested up to: 6.9
+Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.6.2
+Stable tag: 2.0.0
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -20,7 +20,9 @@ TRS-80 Player runs Radio Shack TRS-80 programs in an emulator, right on your sit
 * **Icon buttons.** Show Play and Download as icons instead of text, with the plugin's icons or your own.
 * **Full screen,** with one button.
 * **On-screen keyboard** for phones and tablets, laid out like the Model I, with SHIFT, BREAK, CLEAR, ENTER and arrow keys. Keys can be held down for games, and quick taps aren't lost while a program is busy.
-* **Model I, III and 4,** 4K to 48K of memory, white, green or amber screen, chosen per program.
+* **Model I, III and 4,** with white, green or amber text and any background color, chosen per program.
+* **Four looks:** a silver or cream case, or a glowing green or amber tube.
+* **Disks that remember.** What a program saves on its disk is kept for each player, or shared by everyone like an arcade machine's high scores.
 * **Program lists.** All your programs at yoursite.com/trs80-programs/ (the address can be changed), or a grid of cards anywhere with `[trs80_programs]`, for all programs or just some categories and tags.
 * **Shortcodes** to put a Play button or the emulator in any post. They're all explained on the plugin's settings page.
 
@@ -31,34 +33,61 @@ Supported files: BASIC programs (`.bas`, plain text or tokenized), cassette imag
 * `[trs80_play]`: the Play button for the program whose page this is. `[trs80_play id="123"]` for another program. Options: `label="..."`, `popup="window"`, `icon="yes"` (or `no`).
 * `[trs80_download]`: the Download button for the program whose page this is; `[trs80_download id="123"]` for another program. Options: `label="..."`, `icon="yes"` (or `no`).
 * `[trs80_programs]`: cards for your programs. Options: `category="games"` and `tag="arcade"` (names or slugs; list several, separated by commas, to show programs in any of them; with both, a program needs one of each; a category includes its sub-categories), `orderby="date"` (or `title`, `modified`, `menu_order`), `order="DESC"`, `limit="6"`, `button="Run it"` and `more="Details"` (the texts of the Play buttons and the links to the programs' pages; `{title}` in them is the program's name; `more=""` leaves the link out), `download="Get it"` (the Download buttons' text; `download=""` leaves them out) and `icon="yes"` (or `no`).
-* `[trs80 file="URL"]`: the emulator embedded in the page, for any file. Options: `model` (1, 3, 4), `ram` (4, 16, 32, 48), `color` (white, green, amber), `keyboard` (auto, show, hide, off), `fullscreen="off"`, `autostart="yes"`, `width`, and `popup="yes"` (or `window`) with `label` and `title` for a Play button instead.
+* `[trs80 file="URL"]`: the emulator embedded in the page, for any file. Options: `model` (1, 3, 4), `ram` (4, 16, 32, 48), `color` (white, green, amber), `background` (such as #374441), `keyboard` (auto, show, hide, off), `fullscreen="off"`, `autostart="yes"`, `width`, and `popup="yes"` (or `window`) with `label` and `title` for a Play button instead.
+
+= ROMs =
+
+The emulator needs the ROM of each computer your programs use: the Model I's, or the Model III's, which the Model 4 uses too. The plugin doesn't come with any, because they belong to their makers.
+
+**Model III and Model 4** (one file does both)
+
+1. Download [ld4-631.iii](https://www.tim-mann.org/trs80/ld4-631.iii) from [Tim Mann's TRS-80 pages](https://www.tim-mann.org/xtrs.html). It's part of LS-DOS, which he has permission to share, and it does the job of the Model III's ROM.
+2. In **Settings → TRS-80 Player**, next to **Add a ROM**, choose the file you downloaded. It's saved right away.
+3. **Model III and Model 4** now says **Ready**.
+
+**Model I**
+
+1. Get the Level II BASIC ROM. We don't know of a copy that is clearly free to share, so there's no link here. You can copy it from a Model I of your own, or search the web for "TRS-80 Model I Level II ROM". It's one file of 12K, or two files called ROM A and ROM B.
+2. If it came as a .zip file, unzip it.
+3. In **Settings → TRS-80 Player**, next to **Add a ROM**, choose the file. If there are two, choose both together.
+4. **Model I** now says **Ready**.
+
+No Model I ROM? Many Model I BASIC programs also run on a Model III. Choose **Model III** as the computer in the program's Emulator box and try it.
+
+= LDOS and LS-DOS =
+
+These are disk systems, not ROMs, and the plugin doesn't come with them. BASIC, cassette and most `.cmd` programs don't need one. A disk image does, and usually has one on it already. If you want visitors to use LDOS or LS-DOS itself:
+
+1. Download [LDOS for the Model I](https://www.tim-mann.org/trs80/ld1-531.zip), [LDOS for the Model III](https://www.tim-mann.org/trs80/ld3-531.zip) or [LS-DOS for the Model 4](https://www.tim-mann.org/trs80/ld4-631.zip). Their owners let anyone use them and pass them on.
+2. Unzip it. The disk is the `.dsk` file. (For the Model I, use `ld1-531.dsk`.)
+3. Add a program under **TRS-80 Programs**. In its **Emulator** box, choose the `.dsk` file and the same computer. That computer's ROM has to be added too.
+4. Put the owners' copyright notice on the program's page, since they ask for it to stay with the disk. It's on [Tim Mann's Misosys page](https://www.tim-mann.org/misosys.html).
 
 = Credits =
 
-The emulator is the TRS-80 emulator by Lawrence Kesteloot (https://github.com/lkesteloot/trs80, MIT license), which uses Strongly Typed Events by Kees C. Bakker (MIT license). See `player/THIRD-PARTY-LICENSES.txt`.
+By Steve Brown of 80retro.com with a solid assist from Claude.
 
-= Source code =
-
-`player/trs80-player.js` is a compressed build. Its source is in the plugin's `source` folder (`player.ts`, `keyboard.ts`); the emulator's source is at https://github.com/lkesteloot/trs80. To rebuild it, in the `source` folder run `npm install` and then `npm run build`.
+The emulator is Steve Brown's own, under the MIT license. See `player/LICENSE.txt`. Its source is in the plugin's `source` folder.
 
 = Privacy =
 
-The plugin doesn't contact any outside service and doesn't collect or store anything about visitors. Programs are loaded from your own site.
+The plugin doesn't contact any outside service and doesn't collect anything about visitors. Programs are loaded from your own site. What a program saves on its disk and a visitor's favorite background color are kept in their own browser. If you set a program to share its saves, your site keeps them with the program, without who made them.
 
 == Installation ==
 
 1. In the dashboard go to **Plugins → Add New Plugin**, search for "TRS-80 Player" and click **Install Now**, then **Activate**. (Or upload the plugin's zip file with **Upload Plugin**.)
-2. Go to **TRS-80 Programs → Add New Program**.
-3. Give it a title and write about the program. Add a featured image and an excerpt for the program list.
-4. In the **Emulator** box, click **Choose from Media Library** and upload or pick the program file. Change the computer, memory, screen colour or keyboard if needed.
-5. Optionally, give it a **Download link** (a zip file from the Media Library, or the address of its repository) and the Download button's text.
-6. Publish. The page has a Play button (and a Download button) at the top.
+2. In **Settings → TRS-80 Player**, add the ROM of each computer your programs use. The directions are on that page.
+3. Go to **TRS-80 Programs → Add New Program**.
+4. Give it a title and write about the program. Add a featured image and an excerpt for the program list.
+5. In the **Emulator** box, click **Choose from Media Library** and upload or pick the program file. Change the computer, memory, screen colour or keyboard if needed.
+6. Optionally, give it a **Download link** (a zip file from the Media Library, or the address of its repository) and the Download button's text.
+7. Publish. The page has a Play button (and a Download button) at the top.
 
 == Frequently Asked Questions ==
 
 = My BASIC program stops with an L3 error =
 
-L3 means the program uses a Disk BASIC feature (such as DEF FN, INSTR, OPEN or RUN "FILE"). Programs run under Level II BASIC, so those lines need rewriting in Level II.
+L3 means the program uses a Disk BASIC feature (such as DEF FN, INSTR, OPEN or RUN "FILE"). Program files run under Level II BASIC, so those lines need rewriting in Level II. Or put the program on a disk that starts a disk system, and use that disk as the program's file.
 
 = Can I run Level I BASIC programs? =
 
@@ -99,6 +128,14 @@ The plugin lets the Media Library accept TRS-80 files for users who can upload f
 
 == Changelog ==
 
+= 2.0.0 =
+* A new emulator, written for this plugin.
+* You add the ROMs yourself, in Settings → TRS-80 Player. The plugin no longer comes with any.
+* Model 4 programs run on a Model 4, with 80 columns, 128K and its extra keys. They start from a disk with its own system, such as LS-DOS 6.
+* What programs save on their disks is kept, for each player or shared by everyone.
+* Programs on disk start in seconds. You can choose the original speed.
+* Four looks, a background color for the site and for each program, and a favorite for each player.
+
 = 1.6.2 =
 * Fix: the Download button's text took the site's link color; it now stays white like the Play button.
 
@@ -138,6 +175,9 @@ The plugin lets the Media Library accept TRS-80 files for users who can upload f
 * First version: the [trs80] shortcode.
 
 == Upgrade Notice ==
+
+= 2.0.0 =
+Add your ROMs in Settings → TRS-80 Player right after updating. Programs can't run without them.
 
 = 1.6 =
 Download buttons for programs, and icon buttons.

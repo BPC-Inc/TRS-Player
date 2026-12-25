@@ -3,7 +3,7 @@
  * Plugin Name:       TRS-80 Player
  * Plugin URI:        https://80retro.com/trs80-player/
  * Description:       Run TRS-80 programs in an emulator on your site. Adds a "TRS-80 Programs" section with a page and a Play button for each program, plus the [trs80], [trs80_play] and [trs80_programs] shortcodes.
- * Version:           1.6.2
+ * Version:           2.0.0
  * Requires at least: 6.0
  * Requires PHP:      7.4
  * Author:            80retro
@@ -11,6 +11,8 @@
  * License:           GPL-2.0-or-later
  * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain:       trs80-player
+ *
+ * By Steve Brown of 80retro.com with a solid assist from Claude.
  *
  * @package   TRS80_Player
  * @author    Steve Brown <steve@80retro.com> (https://stevebrown.net/)
@@ -25,16 +27,18 @@
  * without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
  * See the GNU General Public License (the LICENSE file) for more details.
  *
- * The emulator in player/trs80-player.js is built from Lawrence Kesteloot's TRS-80 emulator
- * (MIT license), https://github.com/lkesteloot/trs80. See player/THIRD-PARTY-LICENSES.txt.
+ * The emulator in player/emulator.html is Steve Brown's own, under the MIT license. See
+ * player/LICENSE.txt.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'TRS80_PLAYER_VERSION', '1.6.2' );
+define( 'TRS80_PLAYER_VERSION', '2.0.0' );
 define( 'TRS80_PLAYER_POST_TYPE', 'trs80_program' );
+
+require_once __DIR__ . '/includes/emulator.php';
 
 /* ------------------------------------------------------------------------
  * Uploading TRS-80 files to the Media Library.
@@ -84,6 +88,8 @@ function trs80_player_defaults() {
 		'model' => '1',
 		'ram'   => '48',
 		'color' => 'white',
+		// Behind the text: a color as #rrggbb, or '' for the site's setting.
+		'background' => '',
 		// On-screen keyboard: auto (on touch screens), show, hide (button to show it), off.
 		'keyboard' => 'auto',
 	);
@@ -98,6 +104,7 @@ function trs80_player_clean( $settings ) {
 		'model' => in_array( (string) $s['model'], array( '1', '3', '4' ), true ) ? (string) $s['model'] : $d['model'],
 		'ram'   => in_array( (string) $s['ram'], array( '4', '16', '32', '48' ), true ) ? (string) $s['ram'] : $d['ram'],
 		'color' => in_array( (string) $s['color'], array( 'white', 'green', 'amber' ), true ) ? (string) $s['color'] : $d['color'],
+		'background' => trs80_player_color( $s['background'] ),
 		'keyboard' => in_array( (string) $s['keyboard'], array( 'auto', 'show', 'hide', 'off' ), true ) ? (string) $s['keyboard'] : $d['keyboard'],
 	);
 }
@@ -105,16 +112,20 @@ function trs80_player_clean( $settings ) {
 /**
  * Address of the emulator page for these settings.
  *
- * @param array $settings  file, model, ram, color, keyboard.
+ * @param array $settings  file, model, ram, color, background, keyboard.
  * @param bool  $autostart start running at once instead of showing "Click to run".
  */
 function trs80_player_url( $settings, $autostart ) {
 	$s    = trs80_player_clean( $settings );
-	$args = array(
+	$args = trs80_player_site_args() + array(
 		'model' => $s['model'],
 		'ram'   => $s['ram'],
 		'color' => $s['color'],
 	);
+	$background = '' !== $s['background'] ? $s['background'] : trs80_player_background();
+	if ( '' !== $background ) {
+		$args['background'] = substr( $background, 1 );
+	}
 	if ( '' !== $s['file'] ) {
 		$args['file'] = $s['file'];
 	}
@@ -129,7 +140,7 @@ function trs80_player_url( $settings, $autostart ) {
 	}
 	// The plugin version, so browsers load the new player after an update instead of a saved copy.
 	$args['v'] = TRS80_PLAYER_VERSION;
-	return add_query_arg( array_map( 'rawurlencode', $args ), plugins_url( 'player/player.html', __FILE__ ) );
+	return add_query_arg( array_map( 'rawurlencode', $args ), plugins_url( 'player/emulator.html', __FILE__ ) );
 }
 
 /** The emulator embedded in the page. */
@@ -148,7 +159,7 @@ function trs80_player_iframe( $settings, $autostart, $width ) {
 /**
  * A Play button that opens the emulator in a popup.
  *
- * @param array     $settings file, model, ram, color.
+ * @param array     $settings file, model, ram, color, background.
  * @param string    $label    button text (in icon mode, the tooltip and the name screen readers say).
  * @param string    $title    title shown above the emulator in the popup.
  * @param string    $popup    "modal" (a popup over the page) or "window" (a new browser window).
@@ -231,9 +242,9 @@ function trs80_player_enqueue() {
 	wp_enqueue_script( 'trs80-player', plugins_url( 'assets/trs80-player.js', __FILE__ ), array(), TRS80_PLAYER_VERSION, true );
 	wp_localize_script( 'trs80-player', 'trs80PlayerText', array(
 		'close' => __( 'Close', 'trs80-player' ),
-		'help'  => __( 'Click the screen, then type. Hover over it for reset, settings and sound.', 'trs80-player' ),
+		'help'  => __( 'Click the screen, then type. Move the mouse over it for reset, sound and colors.', 'trs80-player' ),
 		'helpKbd' => __( 'The buttons at the bottom right are full screen and an on-screen keyboard.', 'trs80-player' ),
-		'helpTouch' => __( 'Tap the screen for reset, settings and sound.', 'trs80-player' ),
+		'helpTouch' => __( 'Tap the screen for reset, sound and colors.', 'trs80-player' ),
 	) );
 }
 
@@ -266,7 +277,7 @@ function trs80_player_register_post_type() {
 		'taxonomies'   => array( 'category', 'post_tag' ),
 	) );
 
-	foreach ( array( 'file', 'model', 'ram', 'color', 'keyboard', 'label', 'download', 'download_label' ) as $key ) {
+	foreach ( array( 'file', 'model', 'ram', 'color', 'background', 'keyboard', 'label', 'download', 'download_label', 'shared' ) as $key ) {
 		register_post_meta( TRS80_PLAYER_POST_TYPE, '_trs80_' . $key, array(
 			'type'          => 'string',
 			'single'        => true,
@@ -418,9 +429,13 @@ function trs80_player_settings_page() {
 	?>
 	<div class="wrap">
 		<h1><?php esc_html_e( 'TRS-80 Player', 'trs80-player' ); ?></h1>
+		<?php trs80_player_rom_settings(); ?>
+
+		<h2><?php esc_html_e( 'Emulator and program pages', 'trs80-player' ); ?></h2>
 		<form method="post" action="options.php">
 			<?php settings_fields( 'trs80_player' ); ?>
 			<table class="form-table" role="presentation">
+				<?php trs80_player_emulator_rows(); ?>
 				<tr>
 					<th scope="row"><label for="trs80_player_slug"><?php esc_html_e( 'Program pages address', 'trs80-player' ); ?></label></th>
 					<td>
@@ -477,6 +492,8 @@ function trs80_player_settings_page() {
 		<h2><?php esc_html_e( 'Shortcodes', 'trs80-player' ); ?></h2>
 		<p><?php esc_html_e( 'Add these to any page or post in a Shortcode block.', 'trs80-player' ); ?></p>
 		<?php trs80_player_shortcode_help(); ?>
+
+		<p><?php esc_html_e( 'By Steve Brown of 80retro.com with a solid assist from Claude.', 'trs80-player' ); ?></p>
 	</div>
 	<?php
 }
@@ -529,7 +546,8 @@ function trs80_player_shortcode_help() {
 			array(
 				'model="3"'           => __( 'the computer: 1 (the default), 3 or 4', 'trs80-player' ),
 				'ram="16"'            => __( 'memory in K: 4, 16, 32 or 48 (the default)', 'trs80-player' ),
-				'color="green"'       => __( 'the screen: white (the default), green or amber', 'trs80-player' ),
+				'color="green"'       => __( 'the text: white (the default), green or amber', 'trs80-player' ),
+				'background="#374441"' => __( 'the color behind the text (the default is the setting above)', 'trs80-player' ),
 				'keyboard="show"'     => __( 'the on-screen keyboard: auto (on phones and tablets; the default), show, hide (button only) or off', 'trs80-player' ),
 				'fullscreen="off"'    => __( 'leave out the full-screen button', 'trs80-player' ),
 				'autostart="yes"'     => __( 'run at once, without the "Click to run" screen', 'trs80-player' ),
@@ -617,6 +635,7 @@ function trs80_player_program_settings( $post_id ) {
 		'model' => get_post_meta( $post_id, '_trs80_model', true ),
 		'ram'   => get_post_meta( $post_id, '_trs80_ram', true ),
 		'color' => get_post_meta( $post_id, '_trs80_color', true ),
+		'background' => get_post_meta( $post_id, '_trs80_background', true ),
 		'keyboard' => get_post_meta( $post_id, '_trs80_keyboard', true ),
 	) );
 }
@@ -699,13 +718,18 @@ function trs80_player_meta_box( $post ) {
 		<?php echo $select( 'trs80_ram', $s['ram'], array( '48' => '48K', '32' => '32K', '16' => '16K', '4' => '4K' ) ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
 	</p>
 	<p>
-		<label for="trs80_color"><strong><?php esc_html_e( 'Screen', 'trs80-player' ); ?></strong></label><br>
+		<label for="trs80_color"><strong><?php esc_html_e( 'Text color', 'trs80-player' ); ?></strong></label><br>
 		<?php echo $select( 'trs80_color', $s['color'], array( 'white' => __( 'White', 'trs80-player' ), 'green' => __( 'Green', 'trs80-player' ), 'amber' => __( 'Amber', 'trs80-player' ) ) ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
 	</p>
+	<fieldset style="margin:1em 0">
+		<legend><strong><?php esc_html_e( 'Background color', 'trs80-player' ); ?></strong></legend>
+		<?php trs80_player_background_fields( 'trs80_background', $s['background'], __( 'The site\'s (Settings → TRS-80 Player)', 'trs80-player' ) ); ?>
+	</fieldset>
 	<p>
 		<label for="trs80_keyboard"><strong><?php esc_html_e( 'On-screen keyboard', 'trs80-player' ); ?></strong></label><br>
 		<?php echo $select( 'trs80_keyboard', $s['keyboard'], array( 'auto' => __( 'On phones and tablets', 'trs80-player' ), 'show' => __( 'Always shown', 'trs80-player' ), 'hide' => __( 'Hidden (button to show it)', 'trs80-player' ), 'off' => __( 'Never', 'trs80-player' ) ) ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
 	</p>
+	<?php trs80_player_saves_fields( $post->ID, $s['file'] ); ?>
 	<p>
 		<label for="trs80_label"><strong><?php esc_html_e( 'Button text', 'trs80-player' ); ?></strong></label><br>
 		<input type="text" name="trs80_label" id="trs80_label" value="<?php echo esc_attr( $label ); ?>" style="width:100%" placeholder="<?php echo esc_attr( sprintf( /* translators: %s: program name */ __( 'Play %s', 'trs80-player' ), $post->post_title ? $post->post_title : '…' ) ); ?>">
@@ -736,11 +760,13 @@ add_action( 'save_post_' . TRS80_PLAYER_POST_TYPE, function ( $post_id ) {
 		'model' => isset( $_POST['trs80_model'] ) ? sanitize_text_field( wp_unslash( $_POST['trs80_model'] ) ) : '',
 		'ram'   => isset( $_POST['trs80_ram'] ) ? sanitize_text_field( wp_unslash( $_POST['trs80_ram'] ) ) : '',
 		'color' => isset( $_POST['trs80_color'] ) ? sanitize_text_field( wp_unslash( $_POST['trs80_color'] ) ) : '',
+		'background' => trs80_player_posted_background( 'trs80_background' ),
 		'keyboard' => isset( $_POST['trs80_keyboard'] ) ? sanitize_text_field( wp_unslash( $_POST['trs80_keyboard'] ) ) : '',
 	) );
 	foreach ( $s as $key => $value ) {
 		update_post_meta( $post_id, '_trs80_' . $key, $value );
 	}
+	trs80_player_save_shared( $post_id );
 	update_post_meta( $post_id, '_trs80_label', isset( $_POST['trs80_label'] ) ? sanitize_text_field( wp_unslash( $_POST['trs80_label'] ) ) : '' );
 	update_post_meta( $post_id, '_trs80_download', isset( $_POST['trs80_download'] ) ? esc_url_raw( trim( wp_unslash( $_POST['trs80_download'] ) ) ) : '' ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- esc_url_raw().
 	update_post_meta( $post_id, '_trs80_download_label', isset( $_POST['trs80_download_label'] ) ? sanitize_text_field( wp_unslash( $_POST['trs80_download_label'] ) ) : '' );
@@ -760,6 +786,9 @@ add_action( 'admin_enqueue_scripts', function ( $hook ) {
 		'image'  => __( 'Choose an icon', 'trs80-player' ),
 		'button' => __( 'Use this file', 'trs80-player' ),
 	) );
+	if ( ! $program ) {
+		wp_enqueue_script( 'trs80-player-roms', plugins_url( 'assets/rom-settings.js', __FILE__ ), array(), TRS80_PLAYER_VERSION, true );
+	}
 } );
 
 // A "File" column in the list of programs.
@@ -803,7 +832,7 @@ add_filter( 'the_excerpt', function ( $excerpt ) {
  * --------------------------------------------------------------------- */
 
 /**
- * [trs80 file="URL" model="1" ram="48" color="white" keyboard="auto" autostart="no" width="640" popup="no" label="Play"]
+ * [trs80 file="URL" model="1" ram="48" color="white" background="" keyboard="auto" autostart="no" width="640" popup="no" label="Play"]
  *
  * Embeds the emulator in the page, or with popup="yes" (or "window") shows a Play button that
  * opens it in a popup.

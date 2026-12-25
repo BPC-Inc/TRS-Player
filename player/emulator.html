@@ -1,0 +1,3372 @@
+<!DOCTYPE html>
+<!-- By Steve Brown of 80retro.com with a solid assist from Claude. Copyright (C) 2026 Steve Brown. MIT License. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>TRS-80</title>
+<style>
+/* The looks, which the site's owner chooses from. player.ts puts the name on the body. */
+body { --case: #b9bcbd; --frame: #1b1c1d; --rim: #8b8f91; --glass: #0c0e10; --key: #1b1c1e; --key-edge: #000; --key-side: #000; --key-text: #fff; --key-small: #d5d9dc; --key-down: #4b5054; --lit-key: #e4e7ea; --lit-key-text: #17191c; --lock: #0b5cad; }
+body[data-look="cream"] { --case: #e9e6df; --frame: #d3cec1; --rim: #b7b2a6; --key: #fbfaf7; --key-edge: #b7b2a6; --key-side: #b7b2a6; --key-text: #24282b; --key-small: #5f5a50; --key-down: #d3cec1; --lit-key: #24282b; --lit-key-text: #fff; }
+body[data-look="green"] { --case: #0a0b0a; --frame: #0d140e; --rim: #2c6b3c; --key: #0d140e; --key-edge: #2c6b3c; --key-side: #18381f; --key-text: #6ff590; --key-small: #57c274; --key-down: #2c6b3c; --lit-key: #6ff590; --lit-key-text: #0a0b0a; --lock: #fff; }
+body[data-look="amber"] { --case: #0c0a07; --frame: #171007; --rim: #7a5418; --key: #171007; --key-edge: #7a5418; --key-side: #402c0d; --key-text: #ffc45c; --key-small: #d09a43; --key-down: #7a5418; --lit-key: #ffc45c; --lit-key-text: #0c0a07; --lock: #fff; }
+/* --glow is the color of the screen's dots. */
+:is([data-look="green"], [data-look="amber"]) #screen { filter: drop-shadow(0 0 2px rgb(var(--glow) / 0.55)) drop-shadow(0 0 9px rgb(var(--glow) / 0.4)); }
+html, body { height: 100%; }
+body { display: flex; flex-direction: column; margin: 0; overflow: hidden; background: var(--case); color: #e4e7ea; font: 15px/1.4 system-ui, sans-serif; }
+#stage { position: relative; flex: 1 1 0; min-height: 0; margin: 8px; border: 8px solid var(--frame); border-radius: 14px; background: var(--glass); box-shadow: 0 0 0 1px var(--rim); }
+.with-keyboard #stage { margin-bottom: 0; }
+:fullscreen #stage { margin: 0; border: 0; border-radius: 0; }
+#screen { position: absolute; inset: 0; box-sizing: border-box; width: 100%; height: 100%; padding: 2%; object-fit: contain; outline: none; }
+#tools { position: absolute; left: 8px; right: 8px; bottom: 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; pointer-events: none; }
+#tools > * { pointer-events: auto; }
+/* Out of the way of the program, except just after the mouse moves or a tap on the screen. */
+#tools button, #colors { visibility: hidden; white-space: nowrap; }
+#stage.active #tools * { visibility: visible; }
+@media (pointer: coarse) { #tools .corner { visibility: visible; } }
+#colors { flex: 1 0 100%; box-sizing: border-box; max-width: 340px; padding: 8px 10px; border: 1px solid #5c646c; border-radius: 8px; background: #2b3035; }
+#colors[hidden] { display: none; }
+#colors .row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+#colors .row + .row { margin-top: 8px; }
+#colors .row > span { margin-right: 6px; }
+#backgrounds > span { flex-basis: 100%; }
+#colors .swatch, #own-background { width: 30px; height: 30px; padding: 0; border: 2px solid #8b949c; border-radius: 50%; }
+#backgrounds button[aria-pressed="true"] { border-color: #fff; box-shadow: 0 0 0 2px #6cb4ff; }
+#own-background { border-radius: 5px; background: none; cursor: pointer; }
+#tools .break { flex-basis: 100%; height: 0; }
+#tools .space { flex: 1; }
+#tools .corner { flex: none; width: 38px; padding: 0; opacity: 0.55; }
+#tools .corner:hover, #tools .corner:focus-visible, #stage.active .corner { opacity: 1; }
+#tools svg { display: block; margin: auto; }
+button, select { box-sizing: border-box; height: 34px; padding: 0 12px; border: 1px solid #5c646c; border-radius: 5px; background: #2b3035; color: inherit; font: inherit; cursor: pointer; }
+button:focus-visible, select:focus-visible { outline: 3px solid #6cb4ff; outline-offset: 1px; }
+#run { position: absolute; inset: 0; margin: auto; width: max-content; height: 52px; padding: 0 26px; border-color: #e4e7ea; font-size: 18px; font-weight: 600; }
+#message { position: absolute; left: 0; right: 0; top: 0; margin: 0; padding: 10px 14px; background: #2b3035; }
+#message.error { background: #5a2320; }
+.keyboard { flex: none; display: grid; gap: 3px; box-sizing: border-box; width: 100%; max-width: 620px; margin: 0 auto; padding: 6px; user-select: none; -webkit-user-select: none; touch-action: none; }
+.keyboard > div { display: flex; gap: 3px; }
+.keyboard button { position: relative; flex: 1 1 0; min-width: 0; height: clamp(26px, 7vh, 46px); padding: 0; background: var(--key); border-color: var(--key-edge); color: var(--key-text); box-shadow: inset 0 -3px 0 var(--key-side); font-size: 16px; line-height: 1; touch-action: none; -webkit-touch-callout: none; }
+.keyboard button.word { font-size: 11px; }
+.keyboard .low button { height: clamp(22px, 4.6vh, 30px); }
+.keyboard .two { padding-top: 9px; }
+.keyboard small { position: absolute; top: 3px; right: 4px; color: var(--key-small); font-size: 10px; }
+.keyboard button.down { background: var(--key-down); box-shadow: none; }
+.keyboard button[aria-pressed="true"] { background: var(--lit-key); color: var(--lit-key-text); }
+.keyboard button[aria-pressed="true"] small { color: inherit; }
+.keyboard button.locked { box-shadow: 0 0 0 3px var(--lock); }
+@media (max-width: 480px) {
+#stage { margin: 5px; border-width: 5px; }
+button, select { padding: 0 9px; }
+}
+@media (max-width: 380px) {
+.keyboard button.word { font-size: 10px; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+body.with-keyboard { flex-direction: row; align-items: center; }
+.with-keyboard #stage { align-self: stretch; }
+.with-keyboard .keyboard { width: 46%; padding: 4px; gap: 3px; }
+.keyboard button { height: clamp(26px, 14vh, 46px); }
+.keyboard .low button { height: clamp(20px, 8vh, 30px); }
+}
+[hidden], .keyboard[hidden] { display: none; }
+</style>
+</head>
+<body>
+<div id="stage">
+<canvas id="screen" tabindex="0" aria-label="TRS-80 screen. Click it to type."></canvas>
+<button id="run" type="button" hidden>Click to run</button>
+<div id="tools">
+<div id="colors" role="group" aria-label="Colors" hidden>
+<label class="row"><span>Text</span><select id="color" aria-label="Screen color">
+<option value="white">White</option>
+<option value="green">Green</option>
+<option value="amber">Amber</option>
+</select></label>
+<div id="backgrounds" class="row" role="group" aria-label="Background"><span>Background</span><input id="own-background" type="color" title="Another color" aria-label="Another color"></div>
+</div>
+<span class="break"></span>
+<button id="reset" type="button">Reset</button>
+<button id="sound" type="button" aria-pressed="false">Sound on</button>
+<button id="erase" type="button" hidden>Erase saves</button>
+<button id="colors-button" type="button" aria-expanded="false" aria-controls="colors">Colors</button>
+<span class="space"></span>
+<button id="show-keyboard" class="corner" type="button" title="On-screen keyboard" aria-label="On-screen keyboard" aria-controls="keyboard" aria-expanded="false"><svg width="22" height="16" viewBox="0 0 22 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="1" y="1" width="20" height="14" rx="2"/><path d="M5 5h1m3 0h1m3 0h1m3 0h1M5 8h1m3 0h1m3 0h1m3 0h1M7 11.5h8"/></svg></button>
+<button id="full-screen" class="corner" type="button" title="Full screen" aria-label="Full screen" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M1 6V1h5m4 0h5v5m0 4v5h-5m-4 0H1v-5"/></svg></button>
+</div>
+<p id="message" role="status" hidden></p>
+</div>
+<div id="keyboard" class="keyboard" role="group" aria-label="TRS-80 keyboard" hidden></div>
+<script>"use strict";
+(() => {
+  // src/font.ts
+  var CELL_WIDTH = 8;
+  var CELL_HEIGHT = 12;
+  var LEFT = 1;
+  var TOP = 2;
+  var DRAWING_WIDTH = 5;
+  var BANDS = [String.raw`
+..... ..#.. .#.#. .#.#. ..#.. ##..# .##.. ..#..
+..... ..#.. .#.#. .#.#. .#### ##..# #..#. ..#..
+..... ..#.. .#.#. ##### #.#.. ...#. #.#.. .....
+..... ..#.. ..... .#.#. .###. ..#.. .#... .....
+..... ..#.. ..... ##### ..#.# .#... #.#.# .....
+..... ..... ..... .#.#. ####. #..## #..#. .....
+..... ..#.. ..... .#.#. ..#.. #..## .##.# .....
+..... ..... ..... ..... ..... ..... ..... .....
+..... ..... ..... ..... ..... ..... ..... .....
+`, String.raw`
+...#. .#... ..... ..... ..... ..... ..... ....#
+..#.. ..#.. #.#.# ..#.. ..... ..... ..... ....#
+.#... ...#. .###. ..#.. ..... ..... ..... ...#.
+.#... ...#. ##### ##### ..... ##### ..... ..#..
+.#... ...#. .###. ..#.. ..... ..... ..... .#...
+..#.. ..#.. #.#.# ..#.. .##.. ..... .##.. #....
+...#. .#... ..... ..... .##.. ..... .##.. #....
+..... ..... ..... ..... ..#.. ..... ..... .....
+..... ..... ..... ..... .#... ..... ..... .....
+`, String.raw`
+.###. ..#.. .###. .###. ...#. ##### ..##. #####
+#...# .##.. #...# #...# ..##. #.... .#... ....#
+#..## ..#.. ....# ....# .#.#. ####. #.... ...#.
+#.#.# ..#.. ..##. ..##. #..#. ....# ####. ..#..
+##..# ..#.. .#... ....# ##### ....# #...# ..#..
+#...# ..#.. #.... #...# ...#. #...# #...# .#...
+.###. .###. ##### .###. ...#. .###. .###. .#...
+..... ..... ..... ..... ..... ..... ..... .....
+..... ..... ..... ..... ..... ..... ..... .....
+`, String.raw`
+.###. .###. ..... ..... ...#. ..... .#... .###.
+#...# #...# .##.. .##.. ..#.. ..... ..#.. #...#
+#...# #...# .##.. .##.. .#... ##### ...#. ....#
+.###. .#### ..... ..... #.... ..... ....# ..##.
+#...# ....# .##.. .##.. .#... ##### ...#. ..#..
+#...# ...#. .##.. .##.. ..#.. ..... ..#.. .....
+.###. .##.. ..... ..#.. ...#. ..... .#... ..#..
+..... ..... ..... .#... ..... ..... ..... .....
+..... ..... ..... ..... ..... ..... ..... .....
+`, String.raw`
+.###. ..#.. ####. .###. ###.. ##### ##### .###.
+#...# .#.#. #...# #...# #..#. #.... #.... #...#
+#.### #...# #...# #.... #...# #.... #.... #....
+#.#.# #...# ####. #.... #...# ####. ####. #.###
+#.### ##### #...# #.... #...# #.... #.... #...#
+#.... #...# #...# #...# #..#. #.... #.... #...#
+.#### #...# ####. .###. ###.. ##### #.... .###.
+..... ..... ..... ..... ..... ..... ..... .....
+..... ..... ..... ..... ..... ..... ..... .....
+`, String.raw`
+#...# .###. ..### #...# #.... #...# #...# .###.
+#...# ..#.. ...#. #..#. #.... ##.## ##..# #...#
+#...# ..#.. ...#. #.#.. #.... #.#.# #.#.# #...#
+##### ..#.. ...#. ##... #.... #.#.# #.#.# #...#
+#...# ..#.. ...#. #.#.. #.... #...# #..## #...#
+#...# ..#.. #..#. #..#. #.... #...# #...# #...#
+#...# .###. .##.. #...# ##### #...# #...# .###.
+..... ..... ..... ..... ..... ..... ..... .....
+..... ..... ..... ..... ..... ..... ..... .....
+`, String.raw`
+####. .###. ####. .#### ##### #...# #...# #...#
+#...# #...# #...# #.... ..#.. #...# #...# #...#
+#...# #...# #...# #.... ..#.. #...# #...# #...#
+####. #...# ####. .###. ..#.. #...# #...# #.#.#
+#.... #.#.# #.#.. ....# ..#.. #...# .#.#. #.#.#
+#.... #..#. #..#. ....# ..#.. #...# .#.#. ##.##
+#.... .##.# #...# ####. ..#.. .###. ..#.. #...#
+..... ..... ..... ..... ..... ..... ..... .....
+..... ..... ..... ..... ..... ..... ..... .....
+`, String.raw`
+#...# #...# ##### .###. #.... .###. ..#.. .....
+#...# #...# ....# .#... #.... ...#. .#.#. .....
+.#.#. .#.#. ...#. .#... .#... ...#. #...# .....
+..#.. ..#.. ..#.. .#... ..#.. ...#. ..... .....
+.#.#. ..#.. .#... .#... ...#. ...#. ..... .....
+#...# ..#.. #.... .#... ....# ...#. ..... .....
+#...# ..#.. ##### .###. ....# .###. ..... .....
+..... ..... ..... ..... ..... ..... ..... #####
+..... ..... ..... ..... ..... ..... ..... .....
+`, String.raw`
+.#... ..... #.... ..... ....# ..... ..##. .....
+..#.. ..... #.... ..... ....# ..... .#... .....
+...#. .###. ####. .###. .#### .###. ####. .####
+..... ....# #...# #.... #...# #...# .#... #...#
+..... .#### #...# #.... #...# ##### .#... #...#
+..... #...# #...# #.... #...# #.... .#... #...#
+..... .#### ####. .###. .#### .###. .#... .####
+..... ..... ..... ..... ..... ..... ..... ....#
+..... ..... ..... ..... ..... ..... ..... .###.
+`, String.raw`
+#.... ..#.. ...#. #.... .##.. ..... ..... .....
+#.... ..... ..... #.... ..#.. ..... ..... .....
+####. .##.. ..##. #..#. ..#.. ##.#. ####. .###.
+#...# ..#.. ...#. #.#.. ..#.. #.#.# #...# #...#
+#...# ..#.. ...#. ##... ..#.. #.#.# #...# #...#
+#...# ..#.. ...#. #.#.. ..#.. #.#.# #...# #...#
+#...# .###. ...#. #..#. .###. #.#.# #...# .###.
+..... ..... ...#. ..... ..... ..... ..... .....
+..... ..... .##.. ..... ..... ..... ..... .....
+`, String.raw`
+..... ..... ..... ..... .#... ..... ..... .....
+..... ..... ..... ..... .#... ..... ..... .....
+####. .#### #.##. .#### ####. #...# #...# #...#
+#...# #...# ##..# #.... .#... #...# #...# #.#.#
+#...# #...# #.... .###. .#... #...# #...# #.#.#
+#...# #...# #.... ....# .#..# #...# .#.#. #.#.#
+####. .#### #.... ####. ..##. .#### ..#.. .#.#.
+#.... ....# ..... ..... ..... ..... ..... .....
+#.... ....# ..... ..... ..... ..... ..... .....
+`, String.raw`
+..... ..... ..... ...## ..#.. ##... ..... #.#.#
+..... ..... ..... ..#.. ..#.. ..#.. ..... .#.#.
+#...# #...# ##### ..#.. ..#.. ..#.. .#..# #.#.#
+.#.#. #...# ...#. .#... ..#.. ...#. #.#.# .#.#.
+..#.. #...# ..#.. ..#.. ..#.. ..#.. #..#. #.#.#
+.#.#. #...# .#... ..#.. ..#.. ..#.. ..... .#.#.
+#...# .#### ##### ...## ..#.. ##... ..... #.#.#
+..... ....# ..... ..... ..... ..... ..... .....
+..... .###. ..... ..... ..... ..... ..... .....
+`];
+  var ARROWS = `
+..#.. ..#.. ..... .....
+.###. ..#.. ..#.. ..#..
+#.#.# ..#.. .#... ...#.
+..#.. ..#.. ##### #####
+..#.. #.#.# .#... ...#.
+..#.. .###. ..#.. ..#..
+..#.. ..#.. ..... .....
+..... ..... ..... .....
+..... ..... ..... .....
+`;
+  var FIRST_ARROW = 91;
+  function draw(font, firstCode, band) {
+    band.trim().split("\n").forEach((line, y) => {
+      line.split(" ").forEach((dots, i) => {
+        let bits = 0;
+        for (let x = 0; x < DRAWING_WIDTH; x++) {
+          if (dots[x] === "#") bits |= 128 >> LEFT + x;
+        }
+        font[(firstCode + i) * CELL_HEIGHT + TOP + y] = bits;
+      });
+    });
+  }
+  function makeFont(withArrows) {
+    const font = new Uint8Array(256 * CELL_HEIGHT);
+    BANDS.forEach((band, i) => draw(font, 32 + 8 * i, band));
+    if (withArrows) draw(font, FIRST_ARROW, ARROWS);
+    for (let code = 128; code < (withArrows ? 256 : 192); code++) {
+      for (let y = 0; y < CELL_HEIGHT; y++) {
+        const pair = code >> 2 * Math.floor(y / 4);
+        font[code * CELL_HEIGHT + y] = (pair & 1 ? 240 : 0) | (pair & 2 ? 15 : 0);
+      }
+    }
+    return font;
+  }
+
+  // src/display.ts
+  var PHOSPHOR = {
+    white: [226, 232, 240],
+    green: [74, 246, 120],
+    amber: [255, 184, 64]
+  };
+  var CLEAR = 0;
+  var LINE_HEIGHT = 2;
+  var BETWEEN_LINES = 0.65;
+  var LOW_CELL_HEIGHT = 10;
+  var LOW_CELL_TOP = 1;
+  var FIRST_BLOCK = 128;
+  var Display = class {
+    /** @param scanLines whether to show the gaps between a tube's lines */
+    constructor(canvas2, scanLines = false) {
+      this.canvas = canvas2;
+      this.scanLines = scanLines;
+      this.font = makeFont(false);
+      this.drawnVersion = -1;
+      /** The dots' color, and the same on the second time that a line is drawn. */
+      this.lit = 0;
+      this.litBetween = 0;
+      this.context = canvas2.getContext("2d");
+      this.resize(64 * CELL_WIDTH, 16 * CELL_HEIGHT * LINE_HEIGHT);
+      this.setColor("white");
+    }
+    /** Both sizes have the same shape, so the page shows them equally large. */
+    resize(width, height) {
+      this.canvas.width = width;
+      this.canvas.height = height;
+      this.image = this.context.createImageData(width, height);
+      this.pixels = new Uint32Array(this.image.data.buffer);
+    }
+    /** A color as the canvas stores it, whichever way round this computer keeps its bytes. */
+    pixel([red, green, blue]) {
+      return new Uint32Array(Uint8Array.of(red, green, blue, 255).buffer)[0];
+    }
+    setColor(color2) {
+      const brightness = this.scanLines ? BETWEEN_LINES : 1;
+      this.lit = this.pixel(PHOSPHOR[color2]);
+      this.litBetween = this.pixel(PHOSPHOR[color2].map((part) => part * brightness));
+      this.drawnVersion = -1;
+    }
+    show(machine2) {
+      this.machine = machine2;
+      this.font = makeFont(machine2.model === 1);
+      this.drawnVersion = -1;
+    }
+    /** Draws the screen again if it has changed. */
+    update() {
+      const machine2 = this.machine;
+      if (!machine2 || machine2.screenVersion === this.drawnVersion) return;
+      this.drawnVersion = machine2.screenVersion;
+      const { columns, rows } = machine2.screenSize, { screen } = machine2;
+      const cellHeight = rows > 16 ? LOW_CELL_HEIGHT : CELL_HEIGHT;
+      const width = columns * CELL_WIDTH, height = rows * cellHeight * LINE_HEIGHT;
+      if (this.image.width !== width || this.image.height !== height) this.resize(width, height);
+      const dotWidth = machine2.wide ? 2 : 1;
+      for (let row = 0; row < rows; row++) {
+        for (let column = 0; column < columns; column += dotWidth) {
+          const code = screen[row * columns + column];
+          const isInverse = machine2.canInvert && code >= 128;
+          this.drawCharacter(isInverse ? code & 127 : code, isInverse, row * cellHeight, column, dotWidth, cellHeight);
+        }
+      }
+      this.context.putImageData(this.image, 0, 0);
+    }
+    drawCharacter(code, isInverse, top, column, dotWidth, height) {
+      const { width } = this.image;
+      const first = code * CELL_HEIGHT + (height === LOW_CELL_HEIGHT && code < FIRST_BLOCK ? LOW_CELL_TOP : 0);
+      const inverse = isInverse ? 255 : 0;
+      for (let y = 0; y < height; y++) {
+        const bits = this.font[first + y] ^ inverse;
+        let at = (top + y) * LINE_HEIGHT * width + column * CELL_WIDTH;
+        for (let x = 0; x < CELL_WIDTH * dotWidth; x++, at++) {
+          const isLit = bits & 128 >> Math.floor(x / dotWidth);
+          this.pixels[at] = isLit ? this.lit : CLEAR;
+          this.pixels[at + width] = isLit ? this.litBetween : CLEAR;
+        }
+      }
+    }
+  };
+
+  // src/keyboard.ts
+  var PRINTING = "@ABCDEFGHIJKLMNOPQRSTUVWXYZ     0123456789:;,-./";
+  var SHIFTED = `!"#$%&'()*+<=>?`;
+  var FIRST_SHIFTED = PRINTING.indexOf("1");
+  var ENTER = 48;
+  var CLEAR2 = 49;
+  var BREAK = 50;
+  var UP = 51;
+  var DOWN = 52;
+  var LEFT2 = 53;
+  var RIGHT = 54;
+  var SPACE = 55;
+  var SHIFT = 56;
+  var CONTROL = 58;
+  var CAPS = 59;
+  var F1 = 60;
+  var F2 = 61;
+  var F3 = 62;
+  function strokeFor(character) {
+    if (character === "\n") return { key: ENTER, shift: false };
+    if (character === " ") return { key: SPACE, shift: false };
+    const plain2 = PRINTING.indexOf(character.toUpperCase());
+    if (plain2 >= 0) return { key: plain2, shift: false };
+    const shifted = SHIFTED.indexOf(character);
+    return shifted >= 0 ? { key: FIRST_SHIFTED + shifted, shift: true } : void 0;
+  }
+  function shiftedCharacter(key) {
+    return SHIFTED[key - FIRST_SHIFTED];
+  }
+  var Keyboard = class {
+    /**
+     * @param hold how long a key stays down at least, in T-states, so that a tap shorter
+     *     than a program's keyboard scan isn't missed. Typed text has the same gap between keys.
+     */
+    constructor(hold) {
+      this.hold = hold;
+      this.rows = new Uint8Array(8);
+      this.pressedAt = /* @__PURE__ */ new Map();
+      this.releasing = /* @__PURE__ */ new Set();
+      /**
+       * Keys pressed again before their last tap was over: when to press them, which isn't
+       * known until they come up, and whether the new tap is over by now.
+       */
+      this.repeats = /* @__PURE__ */ new Map();
+      this.typing = [];
+      this.nextStroke = 0;
+      this.now = 0;
+    }
+    /** What the processor sees: the rows picked by the low 8 address lines, combined. */
+    read(address) {
+      let value = 0;
+      for (let row = 0; row < 8; row++) {
+        if (address & 1 << row) value |= this.rows[row];
+      }
+      return value;
+    }
+    press(key) {
+      if (key >= SHIFT) this.releasing.delete(key);
+      if (this.releasing.has(key) || this.repeats.has(key)) {
+        this.repeats.set(key, { at: this.repeats.get(key)?.at ?? Infinity, released: false });
+        return;
+      }
+      if (!this.pressedAt.has(key)) this.pressedAt.set(key, this.now);
+      this.rows[key >> 3] |= 1 << (key & 7);
+    }
+    release(key) {
+      const repeat = this.repeats.get(key);
+      if (repeat) repeat.released = true;
+      else if (this.pressedAt.has(key)) this.releasing.add(key);
+    }
+    releaseAll() {
+      for (const key of [...this.pressedAt.keys(), ...this.repeats.keys()]) this.release(key);
+    }
+    /** Types text by pressing the keys one after another. Characters with no key are left out. */
+    type(text) {
+      for (const character of text) {
+        const stroke = strokeFor(character);
+        if (stroke) this.typing.push(stroke);
+      }
+    }
+    get busy() {
+      return this.typing.length > 0 || this.pressedAt.size > 0 || this.repeats.size > 0;
+    }
+    /** Lets go of keys whose time is up, and presses those whose turn it is. */
+    advance(clock) {
+      this.now = clock;
+      for (const key of this.releasing) {
+        if (clock - this.pressedAt.get(key) >= this.hold) {
+          this.rows[key >> 3] &= ~(1 << (key & 7));
+          this.pressedAt.delete(key);
+          this.releasing.delete(key);
+          const repeat = this.repeats.get(key);
+          if (repeat) repeat.at = clock + this.hold;
+        }
+      }
+      for (const [key, { at, released }] of this.repeats) {
+        if (clock >= at) {
+          this.repeats.delete(key);
+          this.press(key);
+          if (released) this.release(key);
+        }
+      }
+      if (this.typing.length && clock >= this.nextStroke) {
+        const { key, shift } = this.typing.shift();
+        if (shift) {
+          this.press(SHIFT);
+          this.release(SHIFT);
+        }
+        this.press(key);
+        this.release(key);
+        this.nextStroke = clock + 2 * this.hold;
+      }
+    }
+  };
+
+  // src/host-keyboard.ts
+  var NAMED_KEYS = {
+    Enter: ENTER,
+    Escape: BREAK,
+    Home: CLEAR2,
+    Backspace: LEFT2,
+    ArrowUp: UP,
+    ArrowDown: DOWN,
+    ArrowLeft: LEFT2,
+    ArrowRight: RIGHT,
+    " ": SPACE
+  };
+  var MODEL_4_KEYS = { Control: CONTROL, F1, F2, F3 };
+  var HostKeyboard = class {
+    /**
+     * @param screen the element that has the focus while a person types
+     * @param keyboard gives the TRS-80's keyboard, which changes when the computer restarts
+     * @param hasModel4Keys whether it has the keys that only a Model 4 has. Ctrl is one of them,
+     *     so the browser's own shortcuts with it only work while the screen doesn't have the focus.
+     */
+    constructor(screen, keyboard, hasModel4Keys = false) {
+      this.keyboard = keyboard;
+      this.hasModel4Keys = hasModel4Keys;
+      /** Keys down now, by their place on this computer's keyboard, and whether each sets SHIFT. */
+      this.held = /* @__PURE__ */ new Map();
+      this.hostShift = false;
+      screen.addEventListener("keydown", (event) => this.press(event));
+      screen.addEventListener("keyup", (event) => this.release(event));
+      screen.addEventListener("blur", () => {
+        this.clear();
+        this.hostShift = false;
+        this.keyboard()?.releaseAll();
+      });
+    }
+    /** Forgets the keys that are down, for a new computer. */
+    clear() {
+      this.held.clear();
+    }
+    press(event) {
+      this.hostShift = event.shiftKey;
+      if (event.ctrlKey && !this.hasModel4Keys || event.altKey || event.metaKey || event.key === "Tab") return;
+      if (event.key === "CapsLock" && this.hasModel4Keys) {
+        this.keyboard()?.press(CAPS);
+        this.keyboard()?.release(CAPS);
+        return;
+      }
+      const named = NAMED_KEYS[event.key] ?? (this.hasModel4Keys ? MODEL_4_KEYS[event.key] : void 0);
+      const stroke = strokeFor(event.key);
+      if (named !== void 0) {
+        this.held.set(event.code, { key: named });
+      } else if (stroke && event.key.length === 1) {
+        const isLetter = /^[a-z]$/i.test(event.key);
+        this.held.set(event.code, { key: stroke.key, shift: isLetter ? void 0 : stroke.shift });
+      } else if (event.key !== "Shift") {
+        return;
+      }
+      event.preventDefault();
+      this.updateShift();
+      const pressed = this.held.get(event.code);
+      if (pressed) this.keyboard()?.press(pressed.key);
+    }
+    release(event) {
+      this.hostShift = event.shiftKey;
+      const released = this.held.get(event.code);
+      this.held.delete(event.code);
+      if (released && ![...this.held.values()].some(({ key }) => key === released.key)) this.keyboard()?.release(released.key);
+      this.updateShift();
+    }
+    /** The newest key that needs SHIFT up or down decides; otherwise it follows this keyboard's. */
+    updateShift() {
+      const deciding = [...this.held.values()].reverse().find(({ shift }) => shift !== void 0);
+      if (deciding?.shift ?? this.hostShift) this.keyboard()?.press(SHIFT);
+      else this.keyboard()?.release(SHIFT);
+    }
+  };
+
+  // src/program.ts
+  var WORDS = "END FOR RESET SET CLS CMD RANDOM NEXT DATA INPUT DIM READ LET GOTO RUN IF RESTORE GOSUB RETURN REM STOP ELSE TRON TROFF DEFSTR DEFINT DEFSNG DEFDBL LINE EDIT ERROR RESUME OUT ON OPEN FIELD GET PUT CLOSE LOAD MERGE NAME KILL LSET RSET SAVE SYSTEM LPRINT DEF POKE PRINT CONT LIST LLIST DELETE AUTO CLEAR CLOAD CSAVE NEW TAB( TO FN USING VARPTR USR ERL ERR STRING$ INSTR POINT TIME$ MEM INKEY$ THEN NOT STEP + - * / [ AND OR > = < SGN INT ABS FRE INP POS SQR RND LOG EXP COS SIN TAN ATN PEEK CVI CVS CVD EOF LOC LOF MKI$ MKS$ MKD$ CINT CSNG CDBL FIX LEN STR$ VAL ASC CHR$ LEFT$ RIGHT$ MID$ '".split(" ");
+  var token = (word) => 128 + WORDS.indexOf(word);
+  var DATA = token("DATA");
+  var REM = token("REM");
+  var PRINT = token("PRINT");
+  var ELSE = token("ELSE");
+  var QUOTE_REM = token("'");
+  var TOKENIZED_MARK = 255;
+  var LAST_LINE = 65529;
+  function tokenize(text) {
+    const code = [];
+    let inString = false, inData = false, inRemark = false;
+    for (let at = 0; at < text.length; ) {
+      const character = text[at];
+      if (character === '"') inString = !inString;
+      if (character === ":" && !inString) inData = false;
+      if (inString || inData || inRemark || character === '"') {
+        code.push(text.charCodeAt(at++));
+        continue;
+      }
+      if (character === "?") {
+        code.push(PRINT);
+        at++;
+        continue;
+      }
+      const rest = text.substr(at, 7).toUpperCase().replace("^", "[");
+      const found = WORDS.findIndex((word) => rest.startsWith(word));
+      if (found < 0) {
+        code.push(character.toUpperCase().charCodeAt(0));
+        at++;
+        continue;
+      }
+      const value = 128 + found;
+      if (value === ELSE) code.push(58);
+      if (value === QUOTE_REM) code.push(58, REM);
+      code.push(value);
+      at += WORDS[found].length;
+      inData = value === DATA;
+      inRemark = value === REM || value === QUOTE_REM;
+    }
+    return Uint8Array.from(code);
+  }
+  function readListing(bytes) {
+    const ending = bytes.indexOf(26);
+    const text = Array.from(ending < 0 ? bytes : bytes.subarray(0, ending), (code) => String.fromCharCode(code)).join("");
+    const lines = /* @__PURE__ */ new Map();
+    for (const line of text.split(/\r\n|\r|\n/)) {
+      if (!line.trim()) continue;
+      const parts = /^\s*(\d+) ?(.*)$/.exec(line);
+      const number = parts ? Number(parts[1]) : NaN;
+      if (!parts || number > LAST_LINE) {
+        throw new Error(`This isn't a BASIC program: a line starts with "${line.trim().slice(0, 20)}" and not a line number.`);
+      }
+      lines.set(number, { number, code: tokenize(parts[2]) });
+    }
+    if (!lines.size) throw new Error("This file has no BASIC lines in it.");
+    return { kind: "basic", lines: [...lines.values()].sort((a, b) => a.number - b.number) };
+  }
+  function readTokenized(bytes) {
+    const lines = [];
+    let at = 1;
+    while (at + 4 <= bytes.length && bytes[at] | bytes[at + 1]) {
+      const end = bytes.indexOf(0, at + 4);
+      if (end < 0) break;
+      lines.push({ number: bytes[at + 2] | bytes[at + 3] << 8, code: bytes.slice(at + 4, end) });
+      at = end + 1;
+    }
+    if (!lines.length) throw new Error("This file has no BASIC lines in it.");
+    return { kind: "basic", lines };
+  }
+  function readCommandFile(bytes) {
+    const blocks = [];
+    let at = 0;
+    while (at + 2 <= bytes.length) {
+      const type = bytes[at];
+      let length = bytes[at + 1] || 256;
+      if (type === 1 && length < 3) length += 256;
+      const body = bytes.subarray(at + 2, at + 2 + length);
+      at += 2 + length;
+      if (type === 1 || type === 2) {
+        if (body.length < (type === 1 ? length : 2)) break;
+        const address = body[0] | body[1] << 8;
+        if (type === 2) return { kind: "machine", blocks, start: address, fromDisk: true };
+        blocks.push({ address, bytes: body.slice(2) });
+      }
+    }
+    throw new Error("This machine-language file is cut short: it has no start address.");
+  }
+  var TAPE_SYNC = 165;
+  var TAPE_BASIC = 211;
+  var TAPE_SYSTEM = 85;
+  var TAPE_BLOCK = 60;
+  var TAPE_START = 120;
+  var TAPE_NAME_LENGTH = 6;
+  var LONGEST_LEADER = 1024;
+  function readTape(bytes) {
+    const at = bytes.indexOf(TAPE_SYNC) + 1;
+    if (at > 0 && bytes[at] === TAPE_BASIC) {
+      return readTokenized(Uint8Array.of(TOKENIZED_MARK, ...bytes.subarray(at + 4)));
+    }
+    if (at > 0 && bytes[at] === TAPE_SYSTEM) return readSystemTape(bytes, at + 1 + TAPE_NAME_LENGTH);
+    throw new Error("The emulator can't read this kind of cassette image.");
+  }
+  function readSystemTape(bytes, at) {
+    const blocks = [];
+    while (bytes[at] === TAPE_BLOCK) {
+      const length = bytes[at + 1] || 256, end = at + 4 + length;
+      const block = bytes.slice(at + 4, end);
+      const sum = block.reduce((total, byte) => total + byte, bytes[at + 2] + bytes[at + 3]);
+      if (end >= bytes.length || (sum & 255) !== bytes[end]) throw new Error("This cassette image is damaged.");
+      blocks.push({ address: bytes[at + 2] | bytes[at + 3] << 8, bytes: block });
+      at = end + 1;
+    }
+    if (bytes[at] !== TAPE_START || at + 2 >= bytes.length) throw new Error("This cassette image is cut short.");
+    return { kind: "machine", blocks, start: bytes[at + 1] | bytes[at + 2] << 8, fromDisk: false };
+  }
+  function guessKind(bytes) {
+    const first = bytes[0], start2 = bytes.subarray(0, LONGEST_LEADER);
+    if (first === TOKENIZED_MARK || first === 9 || first === 10 || first === 13) return "basic";
+    if (first > 0 && first < 32) return "command";
+    const leader = start2.findIndex((byte) => byte !== first);
+    return (first === 0 || first === 85) && start2[leader] === TAPE_SYNC ? "tape" : "basic";
+  }
+  function readProgram(name, bytes) {
+    const kind = /\.cmd$/i.test(name) ? "command" : /\.cas$/i.test(name) ? "tape" : /\.(bas|txt)$/i.test(name) ? "basic" : guessKind(bytes);
+    if (kind === "command") return readCommandFile(bytes);
+    if (kind === "tape") return readTape(bytes);
+    if (/\.(dsk|jv1|jv3|dmk)$/i.test(name)) throw new Error("That's a disk image. Use Add disk files for it.");
+    return bytes[0] === TOKENIZED_MARK ? readTokenized(bytes) : readListing(bytes);
+  }
+  function basicImage(program2, start2) {
+    const image = [];
+    for (const { number, code } of program2.lines) {
+      const next = start2 + image.length + code.length + 5;
+      image.push(next & 255, next >> 8, number & 255, number >> 8, ...code, 0);
+    }
+    image.push(0, 0);
+    return Uint8Array.from(image);
+  }
+
+  // src/launcher.ts
+  var PROGRAM_START = 16548;
+  var MEMORY_TOP = 16561;
+  var AFTER_PROGRAM = [16633, 16635, 16637];
+  var KEYBOARD = 14336;
+  var WAITING_KEY = 16537;
+  var ROOM_TO_RUN = 256;
+  var DISK_CALLS = [
+    17436,
+    17440,
+    17444,
+    17448,
+    17452,
+    17456,
+    17459,
+    17462,
+    17465,
+    17468,
+    17471,
+    17474,
+    17477,
+    17480
+  ];
+  var NO_FILE = [62, 24, 183, 201];
+  var NO_FILE_ADDRESS = 17536;
+  var INTERRUPT_CALL = 16402;
+  var HEAR_TIMER = [245, 58, 224, 55, 241, 251, 201];
+  var HEAR_TIMER_ADDRESS = 17544;
+  var jumpTo = (address) => [195, address & 255, address >> 8];
+  function isAtPrompt(machine2) {
+    const lines = machine2.screenText().filter((line) => line);
+    return /^>[^A-Z0-9]*$/i.test(lines[lines.length - 1] ?? "") && lines.some((line) => /^READY/i.test(line));
+  }
+  function hasTakenKey(machine2) {
+    return !machine2.showsRom || machine2.read(WAITING_KEY) === 0;
+  }
+  var Launcher = class {
+    constructor(machine2, program2) {
+      this.machine = machine2;
+      this.program = program2;
+      this.answered = "";
+      this.done = false;
+    }
+    /** Call this between runs of the machine until done. Throws if the program doesn't fit. */
+    update() {
+      if (this.done || this.machine.keyboard.busy) return;
+      const lines = this.machine.screenText().filter((line) => line);
+      const last = lines[lines.length - 1] ?? "";
+      const question = /^(CASS|MEM(?:ORY)? SIZE) ?\?/i.exec(last);
+      if (question) {
+        if (this.answered !== question[0]) this.machine.keyboard.type("\n");
+        this.answered = question[0];
+      } else if (isAtPrompt(this.machine)) {
+        this.done = true;
+        if (this.program) this.start(this.program);
+      }
+    }
+    start(program2) {
+      const machine2 = this.machine;
+      if (program2.kind === "machine") {
+        if (program2.blocks.some(({ address }) => address < KEYBOARD) && machine2.model === 4) {
+          throw new Error("This program needs a Model 4 system, such as LS-DOS 6. Put it on a disk that starts one.");
+        }
+        if (program2.fromDisk) this.standInForDisk();
+        for (const { address, bytes } of program2.blocks) {
+          bytes.forEach((byte, i) => machine2.write(address + i & 65535, byte));
+        }
+        machine2.cpu.halted = false;
+        machine2.cpu.pc = program2.start;
+        return;
+      }
+      const start2 = machine2.readWord(PROGRAM_START);
+      const image = basicImage(program2, start2), end = start2 + image.length;
+      if (end + ROOM_TO_RUN > machine2.readWord(MEMORY_TOP)) {
+        throw new Error("This program is too big for the computer's memory.");
+      }
+      machine2.memory.set(image, start2);
+      for (const pointer of AFTER_PROGRAM) machine2.writeWord(pointer, end);
+      machine2.keyboard.type("RUN\n");
+    }
+    /**
+     * A /CMD program expects a disk system in memory. Without one, a call to it would run
+     * into whatever is there, so make each file routine report that there is no such file.
+     * The program may also turn interrupts on, which a Model I needs a disk system to handle.
+     */
+    standInForDisk() {
+      const memory = this.machine.memory;
+      for (const address of DISK_CALLS) memory.set(jumpTo(NO_FILE_ADDRESS), address);
+      memory.set(NO_FILE, NO_FILE_ADDRESS);
+      if (this.machine.model === 1) {
+        memory.set(jumpTo(HEAR_TIMER_ADDRESS), INTERRUPT_CALL);
+        memory.set(HEAR_TIMER, HEAR_TIMER_ADDRESS);
+      }
+    }
+  };
+
+  // src/disk.ts
+  var HEADER = 16;
+  var POINTERS = 128;
+  var WRITE_PROTECT = 0;
+  var TRACKS = 1;
+  var TRACK_LENGTH = 2;
+  var OPTIONS = 4;
+  var REAL_DISK = 12;
+  var ONE_SIDE = 16;
+  var SINGLE_BYTES = 64;
+  var DOUBLE = 32768;
+  var PLACE = 16383;
+  var USUAL_LENGTH = 6400;
+  var MOST_TRACKS = 96;
+  var HEADER_LENGTH = 7;
+  var MARK_WITHIN = { single: 30, double: 43 };
+  var SECTOR = 256;
+  var JV1_SECTORS = 10;
+  var JV1_DIRECTORY = 17;
+  var JV3_SECTORS = 2901;
+  var JV3_HEADERS = JV3_SECTORS * 3 + 1;
+  var FREE = 255;
+  function addToCrc(crc, byte) {
+    crc ^= byte << 8;
+    for (let bit = 0; bit < 8; bit++) crc = (crc & 32768 ? crc << 1 ^ 4129 : crc << 1) & 65535;
+    return crc;
+  }
+  var startOfCrc = (double) => double ? 52660 : 65535;
+  var Track = class {
+    constructor(pointers, bytes, singleBytes) {
+      this.pointers = pointers;
+      this.bytes = bytes;
+      this.singleBytes = singleBytes;
+      this.length = bytes.length;
+    }
+    /** How many places a byte takes. */
+    step(double) {
+      return double || this.singleBytes ? 1 : 2;
+    }
+    read(at) {
+      return this.bytes[at % this.length];
+    }
+    write(at, value, double) {
+      for (let i = this.step(double) - 1; i >= 0; i--) this.bytes[(at + i) % this.length] = value;
+    }
+    headers() {
+      const headers = [];
+      for (let i = 0; i < POINTERS; i += 2) {
+        const pointer = this.pointers[i] | this.pointers[i + 1] << 8;
+        if (!pointer) break;
+        const at = (pointer & PLACE) - POINTERS, double = (pointer & DOUBLE) !== 0;
+        if (at < 0 || at >= this.length) continue;
+        const step = this.step(double);
+        const [track, side, sector, sizeCode] = [1, 2, 3, 4].map((n) => this.read(at + n * step));
+        headers.push({ at, double, track, side, sector, sizeCode, crcIsGood: this.crcIsGood(at, 5, double) });
+      }
+      return headers;
+    }
+    /** Where the mark before a sector's data is, if it's there. */
+    findMark(header) {
+      const step = this.step(header.double), end = header.at + HEADER_LENGTH * step;
+      const within = header.double ? MARK_WITHIN.double : MARK_WITHIN.single;
+      for (let i = 0; i <= within; i++) {
+        const at = end + i * step, byte = this.read(at);
+        if (byte >= 248 && byte <= 251 && (!header.double || this.read(at - 1) === 161)) return at;
+      }
+      return void 0;
+    }
+    /** Whether the CRC after some bytes, of which the first is a mark, is theirs. */
+    crcIsGood(at, count, double) {
+      const step = this.step(double);
+      let crc = startOfCrc(double);
+      for (let i = 0; i < count + 2; i++) crc = addToCrc(crc, this.read(at + i * step));
+      return crc === 0;
+    }
+    writeCrc(at, count, double) {
+      const step = this.step(double);
+      let crc = startOfCrc(double);
+      for (let i = 0; i < count; i++) crc = addToCrc(crc, this.read(at + i * step));
+      this.write(at + count * step, crc >> 8, double);
+      this.write(at + (count + 1) * step, crc & 255, double);
+    }
+    clearPointers() {
+      this.pointers.fill(0);
+    }
+    addPointer(at, double) {
+      for (let i = 0; i < POINTERS; i += 2) {
+        if (this.pointers[i] || this.pointers[i + 1]) continue;
+        const pointer = at + POINTERS | (double ? DOUBLE : 0);
+        this.pointers[i] = pointer;
+        this.pointers[i + 1] = pointer >> 8;
+        return;
+      }
+    }
+  };
+  var TrackWriter = class {
+    constructor(track, double) {
+      this.track = track;
+      this.double = double;
+      this.at = 0;
+      this.crc = 65535;
+      /** Whether the last byte was the A1 that comes before marks in double density. */
+      this.afterSync = false;
+      track.clearPointers();
+    }
+    get full() {
+      return this.at >= this.track.length;
+    }
+    put(byte) {
+      const wasAfterSync = this.afterSync;
+      this.afterSync = false;
+      if (byte === 247) {
+        const crc = this.crc;
+        this.lay(crc >> 8);
+        this.lay(crc & 255);
+      } else if (!this.double) {
+        if (byte >= 248 && byte <= 251 || byte === 254) this.crc = startOfCrc(false);
+        if (byte === 254 && !this.full) this.track.addPointer(this.at, false);
+        this.lay(byte);
+      } else if (byte === 245) {
+        if (!wasAfterSync) this.crc = 65535;
+        this.lay(161);
+        this.afterSync = true;
+      } else {
+        if (byte === 254 && wasAfterSync && !this.full) this.track.addPointer(this.at, true);
+        this.lay(byte === 246 ? 194 : byte);
+      }
+    }
+    lay(byte) {
+      if (this.full) return;
+      this.track.write(this.at, byte, this.double);
+      this.crc = addToCrc(this.crc, byte);
+      this.at += this.track.step(this.double);
+    }
+  };
+  var Disk = class {
+    /** @param file a whole DMK file, which the disk goes on to change */
+    constructor(file) {
+      this.file = file;
+      /** Goes up whenever something is written on the disk. */
+      this.version = 0;
+    }
+    /** The disk as a DMK file. */
+    get contents() {
+      return this.file;
+    }
+    get tracks() {
+      return this.file[TRACKS];
+    }
+    get sides() {
+      return this.file[OPTIONS] & ONE_SIDE ? 1 : 2;
+    }
+    get writeProtected() {
+      return this.file[WRITE_PROTECT] === 255;
+    }
+    get trackLength() {
+      return lengthOfTrack(this.file);
+    }
+    /** One side of a track, or nothing if the file ends before it. */
+    track(track, side) {
+      if (track >= this.tracks || side >= this.sides) return void 0;
+      const start2 = HEADER + (track * this.sides + side) * this.trackLength;
+      const bytes = this.file.subarray(start2, start2 + this.trackLength);
+      return new Track(bytes.subarray(0, POINTERS), bytes.subarray(POINTERS), (this.file[OPTIONS] & SINGLE_BYTES) !== 0);
+    }
+    /** Makes room for a track that is about to be formatted. */
+    trackToFormat(track, side) {
+      if (track >= this.tracks && track < MOST_TRACKS) {
+        const longer = new Uint8Array(HEADER + (track + 1) * this.sides * this.trackLength);
+        longer.set(this.file);
+        longer[TRACKS] = track + 1;
+        this.file = longer;
+      }
+      return this.track(track, side);
+    }
+    /**
+     * What is in every sector that can be read, after the mark that comes before it. The names
+     * say where a sector is: track, side, number and density.
+     */
+    sectors() {
+      const sectors = /* @__PURE__ */ new Map();
+      this.eachSector((name, track, mark, size, double) => {
+        const step = track.step(double);
+        if (track.crcIsGood(mark, size + 1, double)) {
+          sectors.set(name, Uint8Array.from({ length: size + 1 }, (_, i) => track.read(mark + i * step)));
+        }
+      });
+      return sectors;
+    }
+    /** Writes sectors as sectors() gives them. Leaves out any that the disk has no place for. */
+    setSectors(sectors) {
+      this.eachSector((name, track, mark, size, double) => {
+        const bytes = sectors.get(name), step = track.step(double);
+        if (bytes?.length !== size + 1 || bytes[0] < 248 || bytes[0] > 251) return;
+        bytes.forEach((byte, i) => track.write(mark + i * step, byte, double));
+        track.writeCrc(mark, size + 1, double);
+      });
+    }
+    eachSector(visit) {
+      for (let number = 0; number < this.tracks; number++) {
+        for (let side = 0; side < this.sides; side++) {
+          const track = this.track(number, side);
+          for (const header of track.headers()) {
+            const mark = header.crcIsGood ? track.findMark(header) : void 0;
+            if (mark === void 0) continue;
+            const name = [number, side, header.sector, header.double ? "d" : "s"].join(".");
+            visit(name, track, mark, 128 << (header.sizeCode & 3), header.double);
+          }
+        }
+      }
+    }
+    /** Whether the first track, which a computer starts from, is in double density. */
+    get startsInDoubleDensity() {
+      const headers = this.track(0, 0)?.headers() ?? [];
+      return headers.length > 0 && headers.every(({ double }) => double);
+    }
+  };
+  var lengthOfTrack = (file) => file[TRACK_LENGTH] | file[TRACK_LENGTH + 1] << 8;
+  function isDmk(file) {
+    const length = lengthOfTrack(file), sides = file[OPTIONS] & ONE_SIDE ? 1 : 2;
+    return (file[WRITE_PROTECT] === 0 || file[WRITE_PROTECT] === 255) && file[TRACKS] > 0 && file[TRACKS] <= MOST_TRACKS && length > POINTERS && length <= PLACE && file.subarray(REAL_DISK, HEADER).every((byte) => byte === 0) && file.length === HEADER + file[TRACKS] * sides * length;
+  }
+  function diskOf(sectors, writeProtected) {
+    const byTrack = /* @__PURE__ */ new Map();
+    for (const sector of sectors) {
+      const key = sector.track * 2 + sector.side;
+      byTrack.set(key, [...byTrack.get(key) ?? [], sector]);
+    }
+    const formatted = new Map([...byTrack].map(([key, onTrack]) => [key, formatFor(onTrack)]));
+    const tracks = Math.max(...sectors.map(({ track }) => track)) + 1;
+    const sides = Math.max(...sectors.map(({ side }) => side)) + 1;
+    const needed = Math.max(...[...formatted.values()].map((parts) => parts.reduce((sum, { double, bytes }) => {
+      return sum + (bytes.length + bytes.filter((byte) => byte === 247).length) * (double ? 1 : 2);
+    }, 0)));
+    const length = Math.max(USUAL_LENGTH, needed + POINTERS);
+    if (length > PLACE) throw new Error("This disk file has more on a track than fits.");
+    const file = new Uint8Array(HEADER + tracks * sides * length);
+    file.set([writeProtected ? 255 : 0, tracks, length & 255, length >> 8, sides === 1 ? ONE_SIDE : 0]);
+    const disk = new Disk(file);
+    for (const [key, onTrack] of byTrack) {
+      const track = disk.track(key >> 1, key & 1);
+      track.bytes.fill(onTrack.some(({ double }) => double) ? 78 : 255);
+      track.clearPointers();
+      layOut(track, onTrack);
+    }
+    return disk;
+  }
+  function formatFor(sectors) {
+    return sectors.map(({ track, side, sector, sizeCode, double, mark, data }) => {
+      const repeat = (count, byte) => new Array(count).fill(byte);
+      const header = [254, track, side, sector, sizeCode, 247];
+      const space = repeat(data.length, 0);
+      const bytes = double ? [...repeat(12, 0), 245, 245, 245, ...header, ...repeat(22, 78), ...repeat(12, 0), 245, 245, 245, mark, ...space, 247, ...repeat(18, 78)] : [...repeat(6, 0), ...header, ...repeat(11, 255), ...repeat(6, 0), mark, ...space, 247, ...repeat(9, 255)];
+      return { double, bytes };
+    });
+  }
+  function layOut(track, sectors) {
+    let at = 0;
+    formatFor(sectors).forEach(({ double, bytes }, i) => {
+      const { data, badCrc } = sectors[i], step = track.step(double);
+      const part = new Track(new Uint8Array(POINTERS), track.bytes.subarray(at), false);
+      const writer = new TrackWriter(part, double);
+      for (const byte of bytes) writer.put(byte);
+      const headerAt = part.headers()[0].at;
+      track.addPointer(at + headerAt, double);
+      const markAt = headerAt + (double ? 7 + 22 + 12 + 3 : 7 + 11 + 6) * step;
+      data.forEach((byte, n) => part.write(markAt + (n + 1) * step, byte, double));
+      part.writeCrc(markAt, data.length + 1, double);
+      if (badCrc) part.write(markAt + (data.length + 1) * step, ~part.read(markAt + (data.length + 1) * step), double);
+      at += writer.at;
+    });
+  }
+  function readJv1(file) {
+    const sectors = [];
+    for (let track = 0; track * JV1_SECTORS * SECTOR < file.length; track++) {
+      for (let i = 0; i < JV1_SECTORS; i++) {
+        const sector = (i >> 1) + (i & 1) * JV1_SECTORS / 2;
+        const start2 = (track * JV1_SECTORS + sector) * SECTOR, data = new Uint8Array(SECTOR);
+        data.set(file.subarray(start2, start2 + SECTOR));
+        sectors.push({ track, side: 0, sector, sizeCode: 1, double: false, data, mark: track === JV1_DIRECTORY ? 250 : 251 });
+      }
+    }
+    return diskOf(sectors, false);
+  }
+  function readJv3(file) {
+    const sectors = [];
+    for (let start2 = 0; start2 + JV3_HEADERS <= file.length; ) {
+      let at = start2 + JV3_HEADERS;
+      for (let i = 0; i < JV3_SECTORS; i++) {
+        const [track, sector, flags] = file.subarray(start2 + i * 3, start2 + i * 3 + 3);
+        const free = track === FREE && sector === FREE;
+        const sizeCode = flags & 3 ^ (free ? 2 : 1), size = 128 << sizeCode;
+        if (!free) {
+          if (track >= MOST_TRACKS || at + size > file.length) return void 0;
+          const double = (flags & 128) !== 0, kind = flags >> 5 & 3;
+          const mark = double ? kind === 1 ? 248 : 251 : 251 - kind;
+          sectors.push({
+            track,
+            sector,
+            sizeCode,
+            double,
+            mark,
+            side: flags >> 4 & 1,
+            badCrc: (flags & 8) !== 0,
+            data: file.slice(at, at + size)
+          });
+        }
+        at += size;
+      }
+      start2 = at;
+    }
+    return sectors.length ? diskOf(sectors, file[JV3_HEADERS - 1] !== 255) : void 0;
+  }
+  function readDisk(file) {
+    if (isDmk(file)) return new Disk(file.slice());
+    const jv3 = readJv3(file);
+    if (jv3) return jv3;
+    if (file.length > 0 && file.length % SECTOR === 0 && file.length <= MOST_TRACKS * JV1_SECTORS * SECTOR) return readJv1(file);
+    throw new Error("That isn't a disk file the emulator knows. It reads DMK, JV1 and JV3 files, often named .dmk or .dsk.");
+  }
+
+  // src/disk-controller.ts
+  var DRIVES = 4;
+  var TURNS_PER_SECOND = 4.96;
+  var MOTOR_TIME = 3;
+  var INDEX_HOLE = 0.02;
+  var PATIENCE = 5;
+  var SETTLE = 0.015;
+  var SHORTEST = 5e-5;
+  var STEP_TIMES = {
+    1771: [0.012, 0.012, 0.02, 0.04],
+    1793: [6e-3, 0.012, 0.02, 0.03]
+  };
+  var BUSY = 1;
+  var INDEX = 2;
+  var REQUEST = 2;
+  var AT_TRACK_0 = 4;
+  var LOST = 4;
+  var BAD_CRC = 8;
+  var NOT_FOUND = 16;
+  var HEAD_LOADED = 32;
+  var WRITE_FAULT = 32;
+  var WRITE_PROTECTED = 64;
+  var NOT_READY = 128;
+  var MARK_AFTER = { single: 17, double: 37 };
+  var HEADER_LENGTH2 = 7;
+  var DiskController = class {
+    constructor(chip, clockRate) {
+      this.chip = chip;
+      this.clockRate = clockRate;
+      this.disks = new Array(DRIVES).fill(void 0);
+      /** When something happens next, in T-states. */
+      this.next = Infinity;
+      /** Whether the controller is asking for the program's attention because a command ended. */
+      this.interrupt = false;
+      /** Whether a byte is waiting to be read, or wanted. */
+      this.request = false;
+      this.happening = () => void 0;
+      this.now = 0;
+      this.heads = new Array(DRIVES).fill(0);
+      this.drive = -1;
+      this.side = 0;
+      this.double = false;
+      this.selectedAt = -Infinity;
+      this.busy = false;
+      this.errors = 0;
+      /** Whether the last command was one that moves the head. */
+      this.moved = true;
+      this.headLoaded = false;
+      /** Which way the head last went: 1 is toward the middle of the disk. */
+      this.direction = 1;
+      this.track = 0;
+      this.sector = 0;
+      this.data = 0;
+      this.turn = clockRate / TURNS_PER_SECOND;
+    }
+    /** Brings the controller up to a time. */
+    advance(clock) {
+      while (this.next <= clock) {
+        this.now = Math.max(this.now, this.next);
+        this.next = Infinity;
+        this.happening();
+      }
+      this.now = Math.max(this.now, clock);
+    }
+    /** @param drive the drive to select, or -1 for none */
+    select(drive, side, double) {
+      this.drive = drive;
+      this.side = side;
+      this.double = double;
+      this.selectedAt = this.now;
+    }
+    get motorOn() {
+      return this.selectedWithin(MOTOR_TIME);
+    }
+    /** Whether a program is using a disk, or was in the last so many seconds. */
+    usedWithin(seconds) {
+      return this.motorOn && (this.busy || this.selectedWithin(seconds));
+    }
+    selectedWithin(seconds) {
+      return this.now < this.selectedAt + seconds * this.clockRate;
+    }
+    // ---- Registers ----
+    readStatus() {
+      this.interrupt = false;
+      let status = this.errors | (this.busy ? BUSY : 0) | (this.motorOn && this.drive >= 0 ? 0 : NOT_READY);
+      if (!this.moved) return status | (this.request ? REQUEST : 0);
+      if (this.disk && this.now % this.turn < this.turn * INDEX_HOLE) status |= INDEX;
+      if (this.disk?.writeProtected) status |= WRITE_PROTECTED;
+      if (this.drive >= 0 && this.heads[this.drive] === 0) status |= AT_TRACK_0;
+      if (this.headLoaded && this.motorOn) status |= HEAD_LOADED;
+      return status;
+    }
+    readTrack() {
+      return this.track;
+    }
+    readSector() {
+      return this.sector;
+    }
+    readData() {
+      this.request = false;
+      return this.data;
+    }
+    writeTrack(value) {
+      this.track = value;
+    }
+    writeSector(value) {
+      this.sector = value;
+    }
+    writeData(value) {
+      this.request = false;
+      this.data = value;
+    }
+    writeCommand(command) {
+      this.interrupt = false;
+      if (command >> 4 === 13) {
+        this.stop(command);
+        return;
+      }
+      if (this.busy) return;
+      this.busy = true;
+      this.request = false;
+      this.errors = 0;
+      this.moved = command < 128;
+      if (this.moved) {
+        this.move(command);
+        return;
+      }
+      this.headLoaded = true;
+      if (!this.motorOn || this.drive < 0) {
+        this.in(SHORTEST, () => this.finish());
+        return;
+      }
+      this.in(command & 4 ? SETTLE : SHORTEST, () => {
+        switch (command >> 4) {
+          case 8:
+          case 9:
+            this.readSectors(command);
+            break;
+          case 10:
+          case 11:
+            this.writeSectors(command);
+            break;
+          case 12:
+            this.readHeader();
+            break;
+          case 14:
+            this.readWholeTrack();
+            break;
+          case 15:
+            this.writeWholeTrack();
+            break;
+        }
+      });
+    }
+    // ---- Time ----
+    at(clock, happening) {
+      this.next = clock;
+      this.happening = happening;
+    }
+    in(seconds, happening) {
+      this.at(this.now + seconds * this.clockRate, happening);
+    }
+    finish(errors = 0) {
+      this.errors |= errors;
+      this.busy = false;
+      this.interrupt = true;
+      this.next = Infinity;
+    }
+    stop(command) {
+      this.next = Infinity;
+      this.request = false;
+      if (!this.busy) {
+        this.moved = true;
+        this.errors = 0;
+      }
+      this.busy = false;
+      if (command & 8) this.interrupt = true;
+      else if (command & 4 && this.disk) this.at(this.nextIndex(), () => {
+        this.interrupt = true;
+      });
+    }
+    // ---- What is under the head ----
+    get disk() {
+      return this.motorOn ? this.disks[this.drive] : void 0;
+    }
+    get underHead() {
+      return this.disk?.track(this.heads[this.drive], this.side);
+    }
+    nextIndex() {
+      return (Math.floor(this.now / this.turn) + 1) * this.turn;
+    }
+    /** When a place on the track next comes to the head. */
+    whenAt(place, track) {
+      const time = Math.floor(this.now / this.turn) * this.turn + place * this.turn / track.length;
+      return time >= this.now ? time : time + this.turn;
+    }
+    /**
+     * Waits for a sector header and calls back as its mark passes, with that time. If it never
+     * comes the command fails, or goes on forever if there is no disk turning to count.
+     */
+    find(isWanted, found) {
+      if (!this.disk) return;
+      const track = this.underHead;
+      const candidates = (track?.headers() ?? []).filter((header) => header.double === this.double && isWanted(header));
+      const good = candidates.filter(({ crcIsGood }) => crcIsGood);
+      if (candidates.length > good.length) this.errors |= BAD_CRC;
+      if (!track || !good.length) {
+        this.at(this.now + PATIENCE * this.turn, () => this.finish(NOT_FOUND));
+        return;
+      }
+      const first = good.map((header) => ({ header, time: this.whenAt(header.at, track) })).reduce((a, b) => b.time < a.time ? b : a);
+      this.at(first.time, () => {
+        this.errors &= ~BAD_CRC;
+        found(track, first.header, first.time);
+      });
+    }
+    // ---- Moving the head ----
+    move(command) {
+      const stepTime = STEP_TIMES[this.chip][command & 3];
+      const verify = (command & 4) !== 0;
+      const head = this.drive < 0 ? 0 : this.heads[this.drive];
+      const kind = command >> 5;
+      let steps, track = this.track;
+      if (command < 16) {
+        steps = -head;
+        track = 0;
+      } else if (command < 32) {
+        steps = this.data - track;
+        track = this.data;
+      } else {
+        if (kind === 2) this.direction = 1;
+        if (kind === 3) this.direction = -1;
+        steps = this.direction;
+        if (command & 16) track = track + steps & 255;
+      }
+      this.headLoaded = (command & 8) !== 0 || verify;
+      this.in(Math.max(SHORTEST, Math.abs(steps) * stepTime) + (verify ? SETTLE : 0), () => {
+        if (this.drive >= 0) this.heads[this.drive] = Math.min(MOST_TRACKS - 1, Math.max(0, head + steps));
+        this.track = track;
+        if (verify) this.find((header) => header.track === this.track, () => this.finish());
+        else this.finish();
+      });
+    }
+    // ---- Sectors ----
+    isWanted(header, command) {
+      if (header.track !== this.track || header.sector !== this.sector) return false;
+      return this.chip === 1771 || !(command & 2) || header.side === (command >> 3 & 1);
+    }
+    sizeOf(header, command) {
+      if (this.chip === 1771 && !(command & 8)) return (header.sizeCode || 256) * 16;
+      return 128 << (header.sizeCode & 3);
+    }
+    readSectors(command) {
+      this.find((header) => this.isWanted(header, command), (track, header, time) => {
+        const mark = track.findMark(header);
+        if (mark === void 0) {
+          this.at(this.now + PATIENCE * this.turn, () => this.finish(NOT_FOUND));
+          return;
+        }
+        const step = track.step(header.double), size = this.sizeOf(header, command);
+        const byteTime = step * this.turn / track.length;
+        const markTime = time + (mark - header.at) * this.turn / track.length;
+        this.errors = this.errors & LOST | this.recordType(track.read(mark));
+        this.deliver(size, (i) => track.read(mark + (i + 1) * step), markTime, byteTime, () => {
+          if (!track.crcIsGood(mark, size + 1, header.double)) this.finish(BAD_CRC);
+          else if (command & 16) {
+            this.sector = this.sector + 1 & 255;
+            this.readSectors(command);
+          } else {
+            this.finish();
+          }
+        });
+      });
+    }
+    /** What the status says about the mark before the data. Directories have a different one. */
+    recordType(mark) {
+      if (this.chip === 1771) return 251 - mark << 5;
+      return mark & 2 ? 0 : 32;
+    }
+    /** Hands the program bytes as they pass, then goes on after the CRC. */
+    deliver(count, byte, start2, byteTime, then) {
+      const step = (i) => {
+        this.at(start2 + (i + 2) * byteTime, () => {
+          if (this.request) this.errors |= LOST;
+          this.data = byte(i);
+          this.request = true;
+          if (i + 1 < count) step(i + 1);
+          else this.at(start2 + (count + 3) * byteTime, then);
+        });
+      };
+      step(0);
+    }
+    writeSectors(command) {
+      if (this.disk?.writeProtected) {
+        this.finish(WRITE_PROTECTED);
+        return;
+      }
+      this.find((header) => this.isWanted(header, command), (track, header, time) => {
+        const { double } = header, step = track.step(double), size = this.sizeOf(header, command);
+        const placeTime = this.turn / track.length, headerEnd = header.at + HEADER_LENGTH2 * step;
+        const mark = track.findMark(header) ?? headerEnd + (double ? MARK_AFTER.double : MARK_AFTER.single) * step;
+        const markTime = time + (mark - header.at) * placeTime;
+        const write = (i) => {
+          if (this.request) this.errors |= LOST;
+          track.write(mark + (i + 1) * step, this.request ? 0 : this.data, double);
+          this.request = i + 1 < size;
+          this.at(markTime + (i + 2) * step * placeTime, () => {
+            if (i + 1 < size) {
+              write(i + 1);
+              return;
+            }
+            track.writeCrc(mark, size + 1, double);
+            this.wrote();
+            if (command & 16) {
+              this.sector = this.sector + 1 & 255;
+              this.writeSectors(command);
+            } else {
+              this.finish();
+            }
+          });
+        };
+        this.at(time + (HEADER_LENGTH2 + 2) * step * placeTime, () => {
+          this.request = true;
+          this.at(markTime, () => {
+            if (this.request) {
+              this.finish(LOST);
+              return;
+            }
+            for (let place = headerEnd + (double ? 22 : 11) * step; place < mark - (double ? 3 : 0); place += step) {
+              track.write(place, 0, double);
+            }
+            if (double) for (let i = 1; i <= 3; i++) track.write(mark - i, 161, true);
+            track.write(mark, this.chip === 1771 ? 251 - (command & 3) : command & 1 ? 248 : 251, double);
+            this.at(markTime + step * placeTime, () => write(0));
+          });
+        });
+      });
+    }
+    wrote() {
+      const disk = this.disks[this.drive];
+      if (disk) disk.version++;
+    }
+    // ---- Headers and whole tracks ----
+    readHeader() {
+      this.find(() => true, (track, header, time) => {
+        const step = track.step(header.double);
+        this.deliver(HEADER_LENGTH2 - 1, (i) => track.read(header.at + (i + 1) * step), time, step * this.turn / track.length, () => {
+          this.sector = header.track;
+          this.finish();
+        });
+      });
+    }
+    readWholeTrack() {
+      const track = this.underHead;
+      if (!track) return;
+      const step = track.step(this.double), start2 = this.nextIndex();
+      this.at(start2, () => this.deliver(
+        Math.floor(track.length / step),
+        (i) => track.read(i * step),
+        start2,
+        step * this.turn / track.length,
+        () => this.finish()
+      ));
+    }
+    writeWholeTrack() {
+      const disk = this.disk;
+      if (!disk) return;
+      if (disk.writeProtected) {
+        this.finish(WRITE_PROTECTED);
+        return;
+      }
+      this.request = true;
+      const start2 = this.nextIndex();
+      this.at(start2, () => {
+        const track = disk.trackToFormat(this.heads[this.drive], this.side);
+        if (!track || this.request) {
+          this.finish(track ? LOST : WRITE_FAULT);
+          return;
+        }
+        const writer = new TrackWriter(track, this.double);
+        const write = () => {
+          if (writer.full) {
+            this.request = false;
+            disk.version++;
+            this.finish();
+            return;
+          }
+          if (this.request) this.errors |= LOST;
+          writer.put(this.request ? 0 : this.data);
+          this.request = true;
+          this.at(start2 + writer.at * this.turn / track.length, write);
+        };
+        write();
+      });
+    }
+  };
+
+  // src/model-4-memory.ts
+  var RAM_SIZE = 131072;
+  var BANK_SIZE = 32768;
+  var SCREEN_SIZE = 2048;
+  var ROM_SIZE = 14336;
+  var PIECE_BITS = 10;
+  var PIECE_SIZE = 1 << PIECE_BITS;
+  var PIECES = 64;
+  var SCREEN_AT = RAM_SIZE;
+  var ROM_AT = SCREEN_AT + SCREEN_SIZE;
+  var KEYBOARD_PIECE = -1;
+  var SPACE2 = 32;
+  var BANKS = [[0, 1], [0, 1], [0, 2], [0, 3], [0, 1], [0, 1], [2, 1], [3, 1]];
+  var Model4Memory = class {
+    constructor(rom2) {
+      /** The first 128K are the memory, where banks 0 and 1 come first. */
+      this.bytes = new Uint8Array(ROM_AT + ROM_SIZE);
+      /** What the last write to port 84 chose. */
+      this.options = 0;
+      /** Where each piece of what the processor sees starts in the array. */
+      this.pieces = new Int32Array(PIECES);
+      this.bytes.fill(SPACE2, SCREEN_AT, ROM_AT);
+      this.bytes.set(rom2.subarray(0, ROM_SIZE), ROM_AT);
+      this.choose(0);
+    }
+    /** Whether a program sees the ROM, as it does until a Model 4 system takes over. */
+    get showsRom() {
+      return (this.options & 3) === 0;
+    }
+    /** Whether the screen has 24 lines of 80 characters and not 16 of 64. */
+    get isLarge() {
+      return (this.options & 4) !== 0;
+    }
+    /** Whether bit 7 of a character on the screen swaps light and dark. */
+    get canInvert() {
+      return (this.options & 8) !== 0;
+    }
+    /** Takes a value written to port 84. */
+    choose(options) {
+      this.options = options;
+      const banks = BANKS[options >> 4 & 7];
+      for (let piece = 0; piece < PIECES; piece++) {
+        const address = piece * PIECE_SIZE;
+        this.pieces[piece] = address < BANK_SIZE ? banks[0] * BANK_SIZE + address : banks[1] * BANK_SIZE + address - BANK_SIZE;
+      }
+      const layout = options & 3;
+      if (layout === 0) this.place(0, ROM_AT, ROM_SIZE);
+      if (layout < 2) {
+        this.pieces[14336 >> PIECE_BITS] = KEYBOARD_PIECE;
+        this.place(15360, SCREEN_AT + (options & 128 ? PIECE_SIZE : 0), PIECE_SIZE);
+      } else if (layout === 2) {
+        this.pieces[62464 >> PIECE_BITS] = KEYBOARD_PIECE;
+        this.place(63488, SCREEN_AT, SCREEN_SIZE);
+      }
+    }
+    place(address, start2, size) {
+      for (let offset = 0; offset < size; offset += PIECE_SIZE) {
+        this.pieces[address + offset >> PIECE_BITS] = start2 + offset;
+      }
+    }
+    /** Reads a byte, or nothing where the keyboard is. */
+    read(address) {
+      const start2 = this.pieces[address >> PIECE_BITS];
+      return start2 === KEYBOARD_PIECE ? void 0 : this.bytes[start2 + (address & PIECE_SIZE - 1)];
+    }
+    /** Writes a byte, and returns whether that changed the screen. */
+    write(address, value) {
+      const start2 = this.pieces[address >> PIECE_BITS];
+      if (start2 === KEYBOARD_PIECE || start2 >= ROM_AT) return false;
+      const at = start2 + (address & PIECE_SIZE - 1);
+      const isChange = start2 >= SCREEN_AT && this.bytes[at] !== value;
+      this.bytes[at] = value;
+      return isChange;
+    }
+    /** Characters on the screen, from one of its 2048 places on. After the last comes the first. */
+    screen(start2, length) {
+      const all = this.bytes.subarray(SCREEN_AT, ROM_AT);
+      if (start2 + length <= SCREEN_SIZE) return all.subarray(start2, start2 + length);
+      return Uint8Array.from({ length }, (_, i) => all[(start2 + i) % SCREEN_SIZE]);
+    }
+  };
+
+  // src/sound.ts
+  var VOLTAGE = [0, 1, -1, 0];
+  var Sound = class {
+    constructor() {
+      this.changes = [];
+      this.voltage = 0;
+      this.from = 0;
+    }
+    /** Called when a program writes the cassette bits. */
+    set(clock, bits) {
+      const voltage = VOLTAGE[bits & 3];
+      const latest = this.changes.length ? this.changes[this.changes.length - 1].voltage : this.voltage;
+      if (voltage !== latest) this.changes.push({ clock, voltage });
+    }
+    /**
+     * Turns everything since the last call into samples, each the average voltage over its
+     * stretch of time. Returns undefined if nothing was heard.
+     */
+    take(clock, clockRate, sampleRate) {
+      const changes = this.changes, from = this.from;
+      const length = Math.round((clock - from) * sampleRate / clockRate);
+      this.changes = [];
+      this.from = clock;
+      if (!changes.length || length <= 0) {
+        if (changes.length) this.voltage = changes[changes.length - 1].voltage;
+        return void 0;
+      }
+      const samples = new Float32Array(length), width = (clock - from) / length;
+      let next = 0, at = from;
+      for (let i = 0; i < length; i++) {
+        const end = from + (i + 1) * width;
+        let area = 0;
+        while (next < changes.length && changes[next].clock < end) {
+          const change = changes[next++];
+          area += this.voltage * (change.clock - at);
+          at = change.clock;
+          this.voltage = change.voltage;
+        }
+        samples[i] = (area + this.voltage * (end - at)) / width;
+        at = end;
+      }
+      this.voltage = changes[changes.length - 1].voltage;
+      return samples;
+    }
+  };
+
+  // src/z80.ts
+  var CARRY = 1;
+  var SUBTRACT = 2;
+  var PARITY = 4;
+  var BIT3 = 8;
+  var HALF = 16;
+  var BIT5 = 32;
+  var ZERO = 64;
+  var SIGN = 128;
+  var UNDOCUMENTED = BIT3 | BIT5;
+  var B = 0;
+  var C = 1;
+  var D = 2;
+  var H = 4;
+  var L = 5;
+  var F = 6;
+  var A = 7;
+  var IXH = 8;
+  var IYH = 10;
+  var PLAIN = 0;
+  var USE_IX = IXH - H;
+  var USE_IY = IYH - H;
+  var LOGIC_FLAGS = new Uint8Array(256);
+  for (let value = 0; value < 256; value++) {
+    let ones = 0;
+    for (let bits = value; bits; bits >>= 1) ones += bits & 1;
+    LOGIC_FLAGS[value] = value & (SIGN | UNDOCUMENTED) | (value ? 0 : ZERO) | (ones & 1 ? 0 : PARITY);
+  }
+  var SIGN_FLAGS = LOGIC_FLAGS.map((flags) => flags & ~PARITY);
+  var signed = (value) => value << 24 >> 24;
+  var Z80 = class {
+    constructor(bus) {
+      this.bus = bus;
+      this.r = new Uint8Array(12);
+      /** B, C, D, E, H, L, F, A of the alternate set. */
+      this.alternate = new Uint8Array(8);
+      this.pc = 0;
+      this.sp = 65535;
+      this.i = 0;
+      this.refresh = 0;
+      /** The internal address latch (WZ), visible only through two undocumented flags. */
+      this.wz = 0;
+      this.iff1 = false;
+      this.iff2 = false;
+      this.interruptMode = 0;
+      this.halted = false;
+      /** T-states since the processor was made. */
+      this.clock = 0;
+      /** Level of the maskable interrupt line. */
+      this.irq = false;
+      this.nmiPending = false;
+      this.afterEI = false;
+      this.index = PLAIN;
+      this.r[A] = this.r[F] = 255;
+    }
+    reset() {
+      this.pc = this.i = this.refresh = this.interruptMode = 0;
+      this.iff1 = this.iff2 = this.halted = this.nmiPending = this.afterEI = false;
+    }
+    nmi() {
+      this.nmiPending = true;
+    }
+    // ---- Register pairs ----
+    pair(high) {
+      return this.r[high] << 8 | this.r[high + 1];
+    }
+    setPair(high, value) {
+      this.r[high] = value >> 8;
+      this.r[high + 1] = value;
+    }
+    get af() {
+      return this.r[A] << 8 | this.r[F];
+    }
+    set af(value) {
+      this.r[A] = value >> 8;
+      this.r[F] = value;
+    }
+    get bc() {
+      return this.pair(B);
+    }
+    set bc(value) {
+      this.setPair(B, value);
+    }
+    get de() {
+      return this.pair(D);
+    }
+    set de(value) {
+      this.setPair(D, value);
+    }
+    get hl() {
+      return this.pair(H);
+    }
+    set hl(value) {
+      this.setPair(H, value);
+    }
+    get ix() {
+      return this.pair(IXH);
+    }
+    set ix(value) {
+      this.setPair(IXH, value);
+    }
+    get iy() {
+      return this.pair(IYH);
+    }
+    set iy(value) {
+      this.setPair(IYH, value);
+    }
+    /** HL, or the index register that a prefix put in its place. */
+    get pointer() {
+      return this.pair(H + this.index);
+    }
+    set pointer(value) {
+      this.setPair(H + this.index, value);
+    }
+    /** The pair an opcode numbers p: BC, DE, HL, SP. */
+    getPair(p) {
+      return p === 3 ? this.sp : p === 2 ? this.pointer : this.pair(p * 2);
+    }
+    putPair(p, value) {
+      if (p === 3) this.sp = value & 65535;
+      else if (p === 2) this.pointer = value;
+      else this.setPair(p * 2, value);
+    }
+    // ---- Bus access, which is also what makes time pass ----
+    fetch() {
+      const opcode = this.bus.read(this.pc);
+      this.pc = this.pc + 1 & 65535;
+      this.countRefresh();
+      this.clock += 4;
+      return opcode;
+    }
+    countRefresh() {
+      this.refresh = this.refresh & 128 | this.refresh + 1 & 127;
+    }
+    load(address) {
+      this.clock += 3;
+      return this.bus.read(address);
+    }
+    store(address, value) {
+      this.clock += 3;
+      this.bus.write(address, value & 255);
+    }
+    loadWord(address) {
+      const low = this.load(address);
+      return low | this.load(address + 1 & 65535) << 8;
+    }
+    storeWord(address, value) {
+      this.store(address, value);
+      this.store(address + 1 & 65535, value >> 8);
+    }
+    operand() {
+      const value = this.load(this.pc);
+      this.pc = this.pc + 1 & 65535;
+      return value;
+    }
+    operandWord() {
+      const low = this.operand();
+      return low | this.operand() << 8;
+    }
+    input(port) {
+      this.clock += 4;
+      return this.bus.input(port) & 255;
+    }
+    output(port, value) {
+      this.clock += 4;
+      this.bus.output(port, value);
+    }
+    push(value) {
+      this.sp = this.sp - 1 & 65535;
+      this.store(this.sp, value >> 8);
+      this.sp = this.sp - 1 & 65535;
+      this.store(this.sp, value);
+    }
+    pop() {
+      const value = this.loadWord(this.sp);
+      this.sp = this.sp + 2 & 65535;
+      return value;
+    }
+    jump(address) {
+      this.pc = this.wz = address;
+    }
+    call(address) {
+      this.clock += 1;
+      this.push(this.pc);
+      this.jump(address);
+    }
+    /** Address of an (HL) operand, reading the displacement if it is (IX+d) or (IY+d). */
+    operandAddress(internalStates = 5) {
+      if (this.index === PLAIN) return this.pair(H);
+      this.wz = this.pointer + signed(this.operand()) & 65535;
+      this.clock += internalStates;
+      return this.wz;
+    }
+    /** Condition codes NZ Z NC C PO PE P M. */
+    condition(code) {
+      const mask = [ZERO, CARRY, PARITY, SIGN][code >> 1];
+      return (this.r[F] & mask) !== 0 === ((code & 1) === 1);
+    }
+    // ---- Arithmetic ----
+    add(value, carry) {
+      const a = this.r[A], sum = a + value + carry;
+      this.r[A] = sum;
+      this.r[F] = SIGN_FLAGS[sum & 255] | (a ^ value ^ sum) & HALF | ((a ^ sum) & (value ^ sum) & 128 ? PARITY : 0) | (sum > 255 ? CARRY : 0);
+    }
+    /** Sets the flags for A - value - carry and returns the result, leaving A alone. */
+    subtract(value, carry) {
+      const a = this.r[A], difference = a - value - carry;
+      this.r[F] = SIGN_FLAGS[difference & 255] | SUBTRACT | (a ^ value ^ difference) & HALF | ((a ^ value) & (a ^ difference) & 128 ? PARITY : 0) | (difference < 0 ? CARRY : 0);
+      return difference;
+    }
+    /** The eight accumulator operations: ADD ADC SUB SBC AND XOR OR CP. */
+    accumulate(operation, value) {
+      const r = this.r, carry = r[F] & CARRY;
+      switch (operation) {
+        case 0:
+          this.add(value, 0);
+          break;
+        case 1:
+          this.add(value, carry);
+          break;
+        case 2:
+          r[A] = this.subtract(value, 0);
+          break;
+        case 3:
+          r[A] = this.subtract(value, carry);
+          break;
+        case 4:
+          r[A] &= value;
+          r[F] = LOGIC_FLAGS[r[A]] | HALF;
+          break;
+        case 5:
+          r[A] ^= value;
+          r[F] = LOGIC_FLAGS[r[A]];
+          break;
+        case 6:
+          r[A] |= value;
+          r[F] = LOGIC_FLAGS[r[A]];
+          break;
+        default:
+          this.subtract(value, 0);
+          r[F] = r[F] & ~UNDOCUMENTED | value & UNDOCUMENTED;
+      }
+    }
+    increment(value) {
+      const result = value + 1 & 255;
+      this.r[F] = this.r[F] & CARRY | SIGN_FLAGS[result] | ((result & 15) === 0 ? HALF : 0) | (result === 128 ? PARITY : 0);
+      return result;
+    }
+    decrement(value) {
+      const result = value - 1 & 255;
+      this.r[F] = this.r[F] & CARRY | SUBTRACT | SIGN_FLAGS[result] | ((result & 15) === 15 ? HALF : 0) | (result === 127 ? PARITY : 0);
+      return result;
+    }
+    addPairs(value) {
+      const base = this.pointer, sum = base + value;
+      this.clock += 7;
+      this.wz = base + 1 & 65535;
+      this.r[F] = this.r[F] & (SIGN | ZERO | PARITY) | sum >> 8 & UNDOCUMENTED | (base ^ value ^ sum) >> 8 & HALF | (sum > 65535 ? CARRY : 0);
+      this.pointer = sum;
+    }
+    /** ADC HL and SBC HL. */
+    carryPairs(value, adding) {
+      const base = this.hl, carry = this.r[F] & CARRY;
+      const result = adding ? base + value + carry : base - value - carry;
+      const overflow = (base ^ result) & (adding ? value ^ result : base ^ value) & 32768;
+      this.clock += 7;
+      this.wz = base + 1 & 65535;
+      this.hl = result;
+      this.r[F] = result >> 8 & (SIGN | UNDOCUMENTED) | (result & 65535 ? 0 : ZERO) | (base ^ value ^ result) >> 8 & HALF | (overflow ? PARITY : 0) | (adding ? 0 : SUBTRACT) | (result & 65536 ? CARRY : 0);
+    }
+    decimalAdjust() {
+      const a = this.r[A], flags = this.r[F];
+      let correction = 0, carry = flags & CARRY;
+      if (flags & HALF || (a & 15) > 9) correction = 6;
+      if (carry || a > 153) {
+        correction |= 96;
+        carry = CARRY;
+      }
+      const result = (flags & SUBTRACT ? a - correction : a + correction) & 255;
+      this.r[A] = result;
+      this.r[F] = LOGIC_FLAGS[result] | (a ^ result) & HALF | flags & SUBTRACT | carry;
+    }
+    /** The eight CB-prefix shifts: RLC RRC RL RR SLA SRA SLL SRL. */
+    shift(operation, value) {
+      const goingRight = (operation & 1) === 1;
+      const carryOut = goingRight ? value & 1 : value >> 7;
+      const carryIn = this.r[F] & CARRY;
+      let entering;
+      switch (operation) {
+        case 0:
+        case 1:
+          entering = carryOut;
+          break;
+        case 2:
+        case 3:
+          entering = carryIn;
+          break;
+        case 5:
+          entering = value >> 7;
+          break;
+        case 6:
+          entering = 1;
+          break;
+        default:
+          entering = 0;
+      }
+      const result = goingRight ? value >> 1 | entering << 7 : (value << 1 | entering) & 255;
+      this.r[F] = LOGIC_FLAGS[result] | carryOut;
+      return result;
+    }
+    /** RLCA, RRCA, RLA and RRA: like the CB versions, but keeping S, Z and P. */
+    shiftAccumulator(operation) {
+      const kept = this.r[F] & (SIGN | ZERO | PARITY);
+      this.r[A] = this.shift(operation, this.r[A]);
+      this.r[F] = kept | this.r[A] & UNDOCUMENTED | this.r[F] & CARRY;
+    }
+    // ---- Running ----
+    /** Runs one instruction, or takes one interrupt, and returns the T-states it used. */
+    step() {
+      const started = this.clock;
+      if (this.nmiPending) {
+        this.nmiPending = false;
+        this.beginInterrupt();
+        this.iff1 = false;
+        this.clock += 5;
+        this.push(this.pc);
+        this.jump(102);
+      } else if (this.irq && this.iff1 && !this.afterEI) {
+        this.beginInterrupt();
+        this.iff1 = this.iff2 = false;
+        this.clock += 7;
+        this.push(this.pc);
+        this.jump(this.interruptMode === 2 ? this.loadWord(this.i << 8 | 255) : 56);
+      } else {
+        this.afterEI = false;
+        this.index = PLAIN;
+        this.execute(this.fetch());
+      }
+      return this.clock - started;
+    }
+    beginInterrupt() {
+      if (this.halted) {
+        this.halted = false;
+        this.pc = this.pc + 1 & 65535;
+      }
+      this.countRefresh();
+    }
+    execute(opcode) {
+      while (opcode === 221 || opcode === 253) {
+        this.index = opcode === 221 ? USE_IX : USE_IY;
+        opcode = this.fetch();
+      }
+      const y = opcode >> 3 & 7, z = opcode & 7;
+      switch (opcode >> 6) {
+        case 0:
+          this.executeLow(y, z);
+          break;
+        case 1:
+          this.executeLoad(y, z);
+          break;
+        case 2:
+          this.accumulate(y, this.readOperand(z));
+          break;
+        default:
+          this.executeHigh(y, z);
+      }
+    }
+    /** Place of 8-bit register number n, where H and L may stand for halves of IX or IY. */
+    place(n) {
+      return n === H || n === L ? n + this.index : n;
+    }
+    readOperand(n) {
+      return n === 6 ? this.load(this.operandAddress()) : this.r[this.place(n)];
+    }
+    /** Opcodes 40-7F: LD r,r and HALT. */
+    executeLoad(y, z) {
+      if (y === 6 && z === 6) {
+        this.halted = true;
+        this.pc = this.pc - 1 & 65535;
+      } else if (y === 6) {
+        this.store(this.operandAddress(), this.r[z]);
+      } else if (z === 6) {
+        this.r[y] = this.load(this.operandAddress());
+      } else {
+        this.r[this.place(y)] = this.r[this.place(z)];
+      }
+    }
+    /** Opcodes 00-3F. */
+    executeLow(y, z) {
+      const r = this.r, p = y >> 1, second = (y & 1) === 1;
+      switch (z) {
+        case 0:
+          this.relativeJump(y);
+          break;
+        case 1:
+          if (second) this.addPairs(this.getPair(p));
+          else this.putPair(p, this.operandWord());
+          break;
+        case 2:
+          this.indirectLoad(p, second);
+          break;
+        case 3:
+          this.clock += 2;
+          this.putPair(p, this.getPair(p) + (second ? -1 : 1) & 65535);
+          break;
+        case 4:
+        case 5: {
+          const change = z === 4 ? this.increment : this.decrement;
+          if (y === 6) {
+            const address = this.operandAddress();
+            const result = change.call(this, this.load(address));
+            this.clock += 1;
+            this.store(address, result);
+          } else {
+            const place = this.place(y);
+            r[place] = change.call(this, r[place]);
+          }
+          break;
+        }
+        case 6:
+          if (y === 6) {
+            const address = this.operandAddress(0);
+            const value = this.operand();
+            if (this.index !== PLAIN) this.clock += 2;
+            this.store(address, value);
+          } else {
+            r[this.place(y)] = this.operand();
+          }
+          break;
+        default:
+          switch (y) {
+            case 4:
+              this.decimalAdjust();
+              break;
+            case 5:
+              r[A] ^= 255;
+              r[F] = r[F] & ~UNDOCUMENTED | HALF | SUBTRACT | r[A] & UNDOCUMENTED;
+              break;
+            case 6:
+            case 7: {
+              const carry = r[F] & CARRY;
+              r[F] = r[F] & (SIGN | ZERO | PARITY) | r[A] & UNDOCUMENTED | (y === 6 ? CARRY : carry ? HALF : CARRY);
+              break;
+            }
+            default:
+              this.shiftAccumulator(y);
+          }
+      }
+    }
+    /** NOP, EX AF,AF', DJNZ, JR and JR cc. */
+    relativeJump(y) {
+      if (y === 0) return;
+      if (y === 1) {
+        this.swap(F);
+        this.swap(A);
+        return;
+      }
+      if (y === 2) this.clock += 1;
+      const distance = signed(this.operand());
+      const taken = y === 2 ? --this.r[B] !== 0 : y === 3 || this.condition(y - 4);
+      if (taken) {
+        this.clock += 5;
+        this.jump(this.pc + distance & 65535);
+      }
+    }
+    swap(place) {
+      const value = this.r[place];
+      this.r[place] = this.alternate[place];
+      this.alternate[place] = value;
+    }
+    /** LD between A or HL and memory at (BC), (DE) or (nn). */
+    indirectLoad(p, loading) {
+      const address = p < 2 ? this.pair(p * 2) : this.operandWord();
+      this.wz = address + 1 & 65535;
+      if (p === 2) {
+        if (loading) this.pointer = this.loadWord(address);
+        else this.storeWord(address, this.pointer);
+      } else if (loading) {
+        this.r[A] = this.load(address);
+      } else {
+        this.store(address, this.r[A]);
+        this.wz = this.r[A] << 8 | this.wz & 255;
+      }
+    }
+    /** Opcodes C0-FF. */
+    executeHigh(y, z) {
+      const p = y >> 1, second = (y & 1) === 1;
+      switch (z) {
+        case 0:
+          this.clock += 1;
+          if (this.condition(y)) this.jump(this.pop());
+          break;
+        case 1:
+          if (!second) {
+            if (p === 3) this.af = this.pop();
+            else this.putPair(p, this.pop());
+          } else if (p === 0) {
+            this.jump(this.pop());
+          } else if (p === 1) {
+            for (let place = B; place <= L; place++) this.swap(place);
+          } else if (p === 2) {
+            this.pc = this.pointer;
+          } else {
+            this.clock += 2;
+            this.sp = this.pointer;
+          }
+          break;
+        case 2:
+          this.wz = this.operandWord();
+          if (this.condition(y)) this.pc = this.wz;
+          break;
+        case 3:
+          this.executeMixed(y);
+          break;
+        case 4: {
+          this.wz = this.operandWord();
+          if (this.condition(y)) this.call(this.wz);
+          break;
+        }
+        case 5:
+          if (!second) {
+            this.clock += 1;
+            this.push(p === 3 ? this.af : this.getPair(p));
+          } else if (p === 0) {
+            this.call(this.operandWord());
+          } else {
+            this.index = PLAIN;
+            this.executeExtended(this.fetch());
+          }
+          break;
+        case 6:
+          this.accumulate(y, this.operand());
+          break;
+        default:
+          this.call(y * 8);
+      }
+    }
+    /** JP nn, CB prefix, OUT (n),A, IN A,(n), EX (SP),HL, EX DE,HL, DI, EI. */
+    executeMixed(y) {
+      const a = this.r[A];
+      switch (y) {
+        case 0:
+          this.jump(this.operandWord());
+          break;
+        case 1:
+          this.executeBits();
+          break;
+        case 2: {
+          const port = this.operand();
+          this.output(a << 8 | port, a);
+          this.wz = a << 8 | port + 1 & 255;
+          break;
+        }
+        case 3: {
+          const port = a << 8 | this.operand();
+          this.r[A] = this.input(port);
+          this.wz = port + 1 & 65535;
+          break;
+        }
+        case 4: {
+          const value = this.loadWord(this.sp);
+          this.clock += 3;
+          this.storeWord(this.sp, this.pointer);
+          this.pointer = this.wz = value;
+          break;
+        }
+        case 5: {
+          const de = this.de;
+          this.de = this.hl;
+          this.hl = de;
+          break;
+        }
+        case 6:
+          this.iff1 = this.iff2 = false;
+          break;
+        default:
+          this.iff1 = this.iff2 = true;
+          this.afterEI = true;
+      }
+    }
+    /** The CB prefix: shifts, BIT, RES and SET. */
+    executeBits() {
+      const indexed = this.index !== PLAIN;
+      let address = this.hl, opcode;
+      if (indexed) {
+        address = this.operandAddress(0);
+        opcode = this.operand();
+        this.clock += 2;
+      } else {
+        opcode = this.fetch();
+      }
+      const group = opcode >> 6, bit = opcode >> 3 & 7, z = opcode & 7;
+      const inMemory = indexed || z === 6;
+      const value = inMemory ? this.load(address) : this.r[z];
+      if (inMemory) this.clock += 1;
+      if (group === 1) {
+        const tested = value & 1 << bit;
+        const source = inMemory ? this.wz >> 8 : value;
+        this.r[F] = this.r[F] & CARRY | HALF | tested & SIGN | (tested ? 0 : ZERO | PARITY) | source & UNDOCUMENTED;
+        return;
+      }
+      const result = group === 0 ? this.shift(bit, value) : group === 2 ? value & ~(1 << bit) : value | 1 << bit;
+      if (inMemory) this.store(address, result);
+      if (z !== 6) this.r[z] = result;
+    }
+    /** The ED prefix. Unlisted opcodes do nothing. */
+    executeExtended(opcode) {
+      const r = this.r, y = opcode >> 3 & 7, z = opcode & 7;
+      const p = y >> 1, second = (y & 1) === 1;
+      if (opcode >= 160 && opcode < 192 && y >= 4 && z < 4) {
+        this.executeBlock(z, second ? -1 : 1, y >= 6);
+        return;
+      }
+      if (opcode >> 6 !== 1) return;
+      switch (z) {
+        case 0: {
+          const value = this.input(this.bc);
+          this.wz = this.bc + 1 & 65535;
+          r[F] = LOGIC_FLAGS[value] | r[F] & CARRY;
+          if (y !== 6) r[y] = value;
+          break;
+        }
+        case 1:
+          this.output(this.bc, y === 6 ? 0 : r[y]);
+          this.wz = this.bc + 1 & 65535;
+          break;
+        case 2:
+          this.carryPairs(this.getPair(p), second);
+          break;
+        case 3: {
+          const address = this.operandWord();
+          this.wz = address + 1 & 65535;
+          if (second) this.putPair(p, this.loadWord(address));
+          else this.storeWord(address, this.getPair(p));
+          break;
+        }
+        case 4: {
+          const value = r[A];
+          r[A] = 0;
+          r[A] = this.subtract(value, 0);
+          break;
+        }
+        case 5:
+          this.iff1 = this.iff2;
+          this.jump(this.pop());
+          break;
+        case 6:
+          this.interruptMode = [0, 0, 1, 2][y & 3];
+          break;
+        default:
+          this.executeSpecial(y);
+      }
+    }
+    /** LD I,A  LD R,A  LD A,I  LD A,R  RRD  RLD. */
+    executeSpecial(y) {
+      const r = this.r;
+      if (y < 4) {
+        this.clock += 1;
+        if (y === 0) this.i = r[A];
+        else if (y === 1) this.refresh = r[A];
+        else {
+          r[A] = y === 2 ? this.i : this.refresh;
+          r[F] = r[F] & CARRY | SIGN_FLAGS[r[A]] | (this.iff2 ? PARITY : 0);
+        }
+      } else if (y < 6) {
+        const address = this.hl, value = this.load(address), a = r[A];
+        const right = y === 4;
+        r[A] = a & 240 | (right ? value & 15 : value >> 4);
+        this.clock += 4;
+        this.store(address, right ? (a & 15) << 4 | value >> 4 : value << 4 | a & 15);
+        this.wz = address + 1 & 65535;
+        r[F] = LOGIC_FLAGS[r[A]] | r[F] & CARRY;
+      }
+    }
+    /** LDI, CPI, INI, OUTI, their decrementing forms, and their repeating forms. */
+    executeBlock(kind, direction, repeating) {
+      const r = this.r, address = this.hl;
+      let again;
+      if (kind === 0) {
+        const value = this.load(address);
+        this.store(this.de, value);
+        this.clock += 2;
+        this.de += direction;
+        this.bc -= 1;
+        const sum = value + r[A];
+        again = this.bc !== 0;
+        r[F] = r[F] & (SIGN | ZERO | CARRY) | (again ? PARITY : 0) | sum & BIT3 | (sum & 2 ? BIT5 : 0);
+      } else if (kind === 1) {
+        const value = this.load(address), carry = r[F] & CARRY;
+        this.clock += 5;
+        this.bc -= 1;
+        const difference = this.subtract(value, 0) & 255;
+        const adjusted = difference - (r[F] & HALF ? 1 : 0);
+        again = this.bc !== 0 && difference !== 0;
+        r[F] = r[F] & (SIGN | ZERO | HALF) | SUBTRACT | carry | (this.bc ? PARITY : 0) | adjusted & BIT3 | (adjusted & 2 ? BIT5 : 0);
+        this.wz = this.wz + direction & 65535;
+      } else {
+        let value, offset;
+        this.clock += 1;
+        if (kind === 2) {
+          value = this.input(this.bc);
+          this.wz = this.bc + direction & 65535;
+          this.store(address, value);
+          r[B]--;
+          offset = r[C] + direction & 255;
+        } else {
+          value = this.load(address);
+          r[B]--;
+          this.output(this.bc, value);
+          this.wz = this.bc + direction & 65535;
+          offset = address + direction & 255;
+        }
+        const sum = value + offset;
+        again = r[B] !== 0;
+        r[F] = SIGN_FLAGS[r[B]] | (value & 128 ? SUBTRACT : 0) | (sum > 255 ? HALF | CARRY : 0) | LOGIC_FLAGS[sum & 7 ^ r[B]] & PARITY;
+      }
+      this.hl = address + direction;
+      if (repeating && again) {
+        this.clock += 5;
+        this.pc = this.pc - 2 & 65535;
+        if (kind < 2) this.wz = this.pc + 1 & 65535;
+      }
+    }
+  };
+
+  // src/machine.ts
+  var HARDWARE = {
+    1: { clockRate: 1774080, romSize: 12288, timerRate: 40 },
+    3: { clockRate: 2027520, romSize: 14336, timerRate: 30 },
+    // At its full speed. It starts at half of it, as a Model III, and its timer slows down too.
+    4: { clockRate: 4055040, romSize: 14336, timerRate: 60 }
+  };
+  var SMALL_SCREEN = { columns: 64, rows: 16 };
+  var LARGE_SCREEN = { columns: 80, rows: 24 };
+  var KEYBOARD2 = 14336;
+  var VIDEO = 15360;
+  var RAM = 16384;
+  var TIMER_BIT = 4;
+  var DISK_BIT = 128;
+  var MOTOR_BIT = 64;
+  var LONGEST_WAIT = 1024e-6;
+  var DRIVE_BITS = [1, 2, 4, 8];
+  var START_HIGH = 12;
+  var START_LOW = 13;
+  var PRINTER_READY = 48;
+  var NOTHING = 255;
+  var KEY_TIME = 0.05;
+  var DISK_KEY_TIME = 0.1;
+  var SLICE = 2e3;
+  var Machine = class {
+    /**
+     * @param disks what is in each drive, or nothing for a computer that has no drives
+     * @param memoryBytes how much memory programs have, up to 48K. A Model 4 always has its 128K.
+     */
+    constructor(rom2, model2, disks, memoryBytes2 = 49152) {
+      this.model = model2;
+      this.cpu = new Z80(this);
+      this.sound = new Sound();
+      /** Whether the screen shows half as many characters a line, twice as wide. */
+      this.wide = false;
+      /** Goes up whenever the screen changes. */
+      this.screenVersion = 0;
+      this.modeLatch = 0;
+      this.interruptMask = 0;
+      this.timerPending = false;
+      /** What can interrupt a Model III even with interrupts off, and whether it is doing so. */
+      this.urgentMask = 0;
+      this.urgent = false;
+      /** How long the disk circuit has held up the processor, on its clock. */
+      this.heldUp = 0;
+      this.screenRegister = 0;
+      this.screenStart = 0;
+      this.memoryEnd = RAM + memoryBytes2;
+      this.hardware = HARDWARE[model2];
+      this.clockRate = this.hardware.clockRate;
+      this.keyboard = new Keyboard(this.clockRate * (disks ? DISK_KEY_TIME : KEY_TIME));
+      this.isFast = model2 !== 4;
+      this.nextTimer = this.timerPeriod;
+      if (disks) {
+        this.diskController = new DiskController(model2 === 1 ? 1771 : 1793, this.clockRate);
+        disks.forEach((disk, drive) => this.insert(drive, disk));
+      }
+      if (model2 === 4) {
+        this.model4 = new Model4Memory(rom2);
+        this.memory = this.model4.bytes;
+        return;
+      }
+      this.memory = new Uint8Array(65536);
+      this.memory.fill(NOTHING, 0, RAM);
+      this.memory.set(rom2.subarray(0, this.hardware.romSize));
+      this.memory.fill(32, VIDEO, RAM);
+      this.memory.fill(NOTHING, this.memoryEnd);
+    }
+    /** Whether there are drives, which only a restart can add. */
+    get hasDrives() {
+      return this.diskController !== void 0;
+    }
+    /** Whether a program can use the ROM. A Model 4 system puts memory in its place. */
+    get showsRom() {
+      return this.model4?.showsRom ?? true;
+    }
+    get timerPeriod() {
+      return this.clockRate / this.hardware.timerRate * (this.isFast ? 1 : 2);
+    }
+    /** Whether a program is using a disk, or was in the last so many seconds. */
+    usedDisksWithin(seconds) {
+      return this.diskController?.usedWithin(seconds) ?? false;
+    }
+    insert(drive, disk) {
+      if (this.diskController) this.diskController.disks[drive] = disk;
+    }
+    /** Runs for a number of T-states, give or take an instruction. */
+    run(states) {
+      const end = this.cpu.clock + states;
+      while (this.cpu.clock < end) {
+        const sliceEnd = Math.min(end, this.cpu.clock + SLICE);
+        this.keyboard.advance(this.cpu.clock);
+        while (this.cpu.clock < sliceEnd) {
+          if (this.cpu.clock >= this.nextTimer) {
+            this.nextTimer += this.timerPeriod;
+            this.timerPending = true;
+            this.updateInterrupt();
+          }
+          if (this.diskController) this.updateDisks(this.diskController);
+          if (this.isFast) this.cpu.step();
+          else this.stepSlowly();
+        }
+      }
+    }
+    /** Runs an instruction at half speed. */
+    stepSlowly() {
+      const start2 = this.cpu.clock;
+      this.heldUp = 0;
+      this.cpu.step();
+      this.cpu.clock += this.cpu.clock - start2 - this.heldUp;
+    }
+    updateInterrupt() {
+      this.cpu.irq = this.model === 1 ? this.timerPending || (this.diskController?.interrupt ?? false) : this.timerPending && (this.interruptMask & TIMER_BIT) !== 0;
+    }
+    /** Brings the drives up to the processor's time and passes on their interrupts. */
+    updateDisks(disks) {
+      disks.advance(this.cpu.clock);
+      if (this.model === 1) {
+        this.updateInterrupt();
+        return;
+      }
+      const urgent = (~this.urgentStatus(disks) & this.urgentMask) !== 0;
+      if (urgent && !this.urgent) this.cpu.nmi();
+      this.urgent = urgent;
+    }
+    urgentStatus(disks) {
+      return NOTHING & ~(disks.interrupt ? DISK_BIT : 0) & ~(disks.motorOn ? 0 : MOTOR_BIT);
+    }
+    readDisks(disks, register) {
+      this.updateDisks(disks);
+      const value = register === 0 ? disks.readStatus() : register === 1 ? disks.readTrack() : register === 2 ? disks.readSector() : disks.readData();
+      this.updateDisks(disks);
+      return value;
+    }
+    writeDisks(disks, register, value) {
+      this.updateDisks(disks);
+      if (register === 0) disks.writeCommand(value);
+      else if (register === 1) disks.writeTrack(value);
+      else if (register === 2) disks.writeSector(value);
+      else disks.writeData(value);
+      this.updateDisks(disks);
+    }
+    /** Selects a drive the way a Model III program does, which may stop the processor for a while. */
+    selectDrive(disks, value) {
+      this.updateDisks(disks);
+      disks.select(DRIVE_BITS.indexOf(value & 15), value >> 4 & 1, (value & 128) !== 0);
+      if (value & 64) {
+        const start2 = this.cpu.clock, end = start2 + LONGEST_WAIT * this.clockRate;
+        while (!disks.request && !disks.interrupt && this.cpu.clock < end) {
+          this.cpu.clock++;
+          disks.advance(this.cpu.clock);
+        }
+        this.heldUp += this.cpu.clock - start2;
+      }
+      this.updateDisks(disks);
+    }
+    acknowledgeTimer() {
+      this.timerPending = false;
+      this.updateInterrupt();
+    }
+    setWide(wide) {
+      if (wide !== this.wide) this.screenVersion++;
+      this.wide = wide;
+    }
+    /** Takes a value written to the Model 4's port 84, which arranges its memory and screen. */
+    chooseModel4Options(memory, value) {
+      const { isLarge, canInvert } = memory;
+      memory.choose(value);
+      if (memory.isLarge !== isLarge || memory.canInvert !== canInvert) this.screenVersion++;
+    }
+    writeScreenChip(value) {
+      const start2 = this.screenRegister === START_HIGH ? value << 8 | this.screenStart & 255 : this.screenRegister === START_LOW ? this.screenStart & 65280 | value : this.screenStart;
+      if (start2 !== this.screenStart) this.screenVersion++;
+      this.screenStart = start2;
+    }
+    // ---- Memory ----
+    read(address) {
+      if (this.model4) return this.model4.read(address) ?? this.keyboard.read(address);
+      if (address >= VIDEO || address < this.hardware.romSize) return this.memory[address];
+      if (address >= KEYBOARD2) return this.keyboard.read(address);
+      if (address >= 14304 && address < 14308) {
+        const status = (this.timerPending ? 128 : 0) | (this.diskController?.interrupt ? 64 : 0);
+        this.acknowledgeTimer();
+        return status;
+      }
+      if (address >= 14312 && address < 14316) return PRINTER_READY;
+      if (address >= 14316 && address < 14320 && this.diskController) return this.readDisks(this.diskController, address & 3);
+      return NOTHING;
+    }
+    write(address, value) {
+      if (this.model4) {
+        if (this.model4.write(address, value)) this.screenVersion++;
+      } else if (address >= RAM) {
+        if (address < this.memoryEnd) this.memory[address] = value;
+      } else if (address >= VIDEO) {
+        if (this.model === 1) {
+          value = value & 191 | (value & 160 ? 0 : 64);
+        }
+        if (this.memory[address] !== value) {
+          this.memory[address] = value;
+          this.screenVersion++;
+        }
+      } else if (this.model === 1 && this.diskController) {
+        if (address >= 14304 && address < 14308) {
+          this.updateDisks(this.diskController);
+          const isSide = (value & 8) !== 0 && (value & 7) !== 0;
+          this.diskController.select(DRIVE_BITS.indexOf(isSide ? value & 7 : value & 15), isSide ? 1 : 0, false);
+        } else if (address >= 14316 && address < 14320) {
+          this.writeDisks(this.diskController, address & 3, value);
+        }
+      }
+    }
+    // ---- Ports ----
+    input(port) {
+      port &= 255;
+      if (this.model === 1) {
+        return port === 255 ? this.wide ? 63 : 127 : NOTHING;
+      }
+      if (port >= 224 && port < 228) {
+        return this.timerPending ? NOTHING & ~TIMER_BIT : NOTHING;
+      }
+      if (port >= 228 && port < 232 && this.diskController) {
+        this.updateDisks(this.diskController);
+        return this.urgentStatus(this.diskController);
+      }
+      if (port >= 240 && port < 244 && this.diskController) return this.readDisks(this.diskController, port & 3);
+      if (port >= 236 && port < 240) {
+        this.acknowledgeTimer();
+        return NOTHING;
+      }
+      if (port >= 248 && port < 252) return PRINTER_READY;
+      if (port >= 252) return this.modeLatch & 126;
+      return NOTHING;
+    }
+    output(port, value) {
+      port &= 255;
+      if (this.model === 1) {
+        if (port === 255) {
+          this.setWide((value & 8) !== 0);
+          this.sound.set(this.cpu.clock, value);
+        }
+      } else if (port >= 224 && port < 228) {
+        this.interruptMask = value;
+        this.updateInterrupt();
+      } else if (port >= 228 && port < 232) {
+        this.urgentMask = value & (DISK_BIT | MOTOR_BIT);
+      } else if (port >= 240 && port < 244 && this.diskController) {
+        this.writeDisks(this.diskController, port & 3, value);
+      } else if (port >= 244 && port < 248 && this.diskController) {
+        this.selectDrive(this.diskController, value);
+      } else if (port >= 236 && port < 240) {
+        this.modeLatch = value;
+        this.setWide((value & 4) !== 0);
+        if (this.model4) this.isFast = (value & 64) !== 0;
+      } else if (port >= 252) {
+        this.sound.set(this.cpu.clock, value);
+      } else if (this.model4) {
+        this.outputModel4(this.model4, port, value);
+      }
+    }
+    /** The ports that only a Model 4 has. */
+    outputModel4(memory, port, value) {
+      if (port >= 132 && port < 136) {
+        this.chooseModel4Options(memory, value);
+      } else if (port >= 136 && port < 140) {
+        if (port & 1) this.writeScreenChip(value);
+        else this.screenRegister = value;
+      } else if (port >= 144 && port < 148) {
+        this.sound.set(this.cpu.clock, value & 1);
+      }
+    }
+    // ---- For the code that drives the machine ----
+    readWord(address) {
+      return this.memory[address] | this.memory[address + 1] << 8;
+    }
+    writeWord(address, value) {
+      this.memory[address] = value;
+      this.memory[address + 1] = value >> 8;
+    }
+    get screenSize() {
+      return this.model4?.isLarge ? LARGE_SCREEN : SMALL_SCREEN;
+    }
+    /** Whether bit 7 of a character on the screen swaps light and dark. */
+    get canInvert() {
+      return this.model4?.canInvert ?? false;
+    }
+    /** The character codes on the screen, line by line. */
+    get screen() {
+      const { columns, rows } = this.screenSize;
+      return this.model4?.screen(this.screenStart % 2048, columns * rows) ?? this.memory.subarray(VIDEO, RAM);
+    }
+    /** The lines of the screen as text, without spaces at their ends. */
+    screenText() {
+      const { columns, rows } = this.screenSize, { screen } = this;
+      const lines = [];
+      for (let row = 0; row < rows; row++) {
+        const codes = screen.subarray(row * columns, (row + 1) * columns);
+        const visible = this.wide ? codes.filter((_, column) => column % 2 === 0) : codes;
+        lines.push(String.fromCharCode(...visible).trimEnd());
+      }
+      return lines;
+    }
+  };
+
+  // src/pace.ts
+  var LONGEST_HURRY = 10;
+  var MOST_PER_FRAME = 1;
+  var STEP = 1 / 60;
+  var AFTER_USE = { starting: 3, playing: 0.2 };
+  var Pace = class {
+    /**
+     * @param betweenSteps called before each stretch that the computer runs
+     * @param clock the real time in milliseconds
+     */
+    constructor(machine2, canHurry, betweenSteps, clock = () => performance.now()) {
+      this.machine = machine2;
+      this.canHurry = canHurry;
+      this.betweenSteps = betweenSteps;
+      this.clock = clock;
+      /** Whether the last frame hurried. Its sound would be a squeal. */
+      this.hurried = false;
+      this.isPlaying = false;
+    }
+    /** Runs the computer for one frame, which lasts this many seconds. */
+    run(elapsed) {
+      const { machine: machine2 } = this;
+      this.betweenSteps();
+      machine2.run(elapsed * machine2.clockRate);
+      this.hurried = false;
+      const start2 = this.clock();
+      for (let done = elapsed; done < MOST_PER_FRAME && this.shouldHurry() && this.clock() - start2 < LONGEST_HURRY; done += STEP) {
+        this.betweenSteps();
+        machine2.run(STEP * machine2.clockRate);
+        this.hurried = true;
+      }
+    }
+    shouldHurry() {
+      if (this.machine.keyboard.busy) {
+        this.isPlaying = true;
+        return false;
+      }
+      return this.canHurry && this.machine.usedDisksWithin(this.isPlaying ? AFTER_USE.playing : AFTER_USE.starting);
+    }
+  };
+
+  // src/disk-store.ts
+  var DATABASE = "trs80-prototype";
+  var DISKS = "disks";
+  function finished(request) {
+    return new Promise((resolve, reject) => {
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+  }
+  async function open() {
+    const request = indexedDB.open(DATABASE, 1);
+    request.onupgradeneeded = () => request.result.createObjectStore(DISKS);
+    return finished(request);
+  }
+  var database;
+  async function store(mode) {
+    database ?? (database = open());
+    return (await database).transaction(DISKS, mode).objectStore(DISKS);
+  }
+  async function keptDisk(name) {
+    try {
+      return await finished((await store("readonly")).get(name));
+    } catch {
+      return void 0;
+    }
+  }
+  async function keepDisk(name, file) {
+    try {
+      await finished((await store("readwrite")).put(file, name));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  async function forgetDisk(name) {
+    try {
+      await finished((await store("readwrite")).delete(name));
+    } catch {
+    }
+  }
+
+  // src/saves.ts
+  var KEEP_DELAY = 500;
+  var MOST_KEPT_ALIVE = 6e4;
+  var toBase64 = (bytes) => btoa(String.fromCharCode(...bytes));
+  var fromBase64 = (text) => Uint8Array.from(atob(text), (character) => character.charCodeAt(0));
+  function fingerprint(bytes) {
+    let hash = 2166136261;
+    for (const byte of bytes) hash = Math.imul(hash ^ byte, 16777619);
+    return (hash >>> 0).toString(16);
+  }
+  var Saves = class {
+    /**
+     * @param file the disk file as the site's owner made it
+     * @param address where the file is
+     * @param siteAddress where the site keeps shared saves, if it can
+     * @param failed is told when something couldn't be kept
+     */
+    constructor(file, address, siteAddress, failed) {
+      this.file = file;
+      this.address = address;
+      this.siteAddress = siteAddress;
+      this.failed = failed;
+      /** Whether there is anything of the player's own to erase. */
+      this.hasOwn = false;
+      /** The sectors as the site has them, as far as this page knows. */
+      this.known = /* @__PURE__ */ new Map();
+      this.kept = 0;
+      this.seen = 0;
+      this.since = 0;
+      this.disk = readDisk(file);
+      this.name = `${address.href}#${fingerprint(file)}`;
+    }
+    get isShared() {
+      return this.site?.shared ?? false;
+    }
+    /** Puts what was kept on the disk. Call this before the computer starts, each time. */
+    async load() {
+      await this.keep();
+      this.site = await this.ask();
+      if (this.site?.shared) {
+        this.disk = readDisk(this.file);
+        this.disk.setSectors(new Map(Object.entries(this.site.sectors).map(([name, text]) => [name, fromBase64(text)])));
+        this.known = this.disk.sectors();
+      } else if (!this.hasOwn) {
+        const own = await keptDisk(this.name);
+        if (own) this.disk = readDisk(own);
+        this.hasOwn = own !== void 0;
+      }
+      this.kept = this.seen = this.disk.version;
+    }
+    /** Call this often. It keeps changes once the program is done with them. */
+    update(now) {
+      const { version } = this.disk;
+      if (version !== this.seen) {
+        this.seen = version;
+        this.since = now;
+      } else if (version !== this.kept && now - this.since >= KEEP_DELAY) {
+        this.keep();
+      }
+    }
+    /** Keeps changes now, for when there may be no later. */
+    async keep() {
+      const { version } = this.disk;
+      if (version === this.kept) return;
+      this.kept = version;
+      if (this.site?.shared) {
+        await this.send(this.site);
+      } else if (await keepDisk(this.name, this.disk.contents)) {
+        this.hasOwn = true;
+      } else {
+        this.failed("This browser can't keep your saves, so they will be gone when you close the page.");
+      }
+    }
+    /** Makes the disk as new again for this player. */
+    async erase() {
+      await forgetDisk(this.name);
+      this.hasOwn = false;
+      this.disk = readDisk(this.file);
+      this.kept = this.seen = this.disk.version;
+    }
+    async ask() {
+      if (!this.siteAddress) return void 0;
+      const address = new URL(this.siteAddress);
+      address.searchParams.set("file", this.address.href);
+      try {
+        const response = await fetch(address, { cache: "no-store" });
+        if (response.ok) return await response.json();
+      } catch {
+      }
+      throw new Error("The saves on this site couldn't be loaded. Press Reset to try again.");
+    }
+    async send(site) {
+      const now = this.disk.sectors();
+      const changed = [...now].filter(([name, bytes]) => {
+        const before = this.known.get(name);
+        return before?.length !== bytes.length || bytes.some((byte, i) => byte !== before[i]);
+      });
+      if (!changed.length) return;
+      const body = new URLSearchParams({
+        file: this.address.href,
+        token: site.token,
+        sectors: JSON.stringify(Object.fromEntries(changed.map(([name, bytes]) => [name, toBase64(bytes)])))
+      });
+      try {
+        const keepalive = body.toString().length < MOST_KEPT_ALIVE;
+        const response = await fetch(this.siteAddress, { method: "POST", body, keepalive });
+        if (!response.ok) throw new Error();
+        this.known = now;
+      } catch {
+        this.failed("This couldn't be saved on the site.");
+      }
+    }
+  };
+
+  // src/speaker.ts
+  var VOLUME = 0.15;
+  var SOUND_DELAY = 0.06;
+  var Speaker = class {
+    constructor(button) {
+      this.isOn = false;
+      this.queuedUntil = 0;
+      button.addEventListener("click", () => {
+        this.audio ?? (this.audio = new AudioContext());
+        this.isOn = !this.isOn;
+        if (this.isOn) this.audio.resume();
+        button.textContent = this.isOn ? "Sound off" : "Sound on";
+        button.setAttribute("aria-pressed", String(this.isOn));
+      });
+    }
+    /** Plays what the machine has sounded since the last time, or only forgets it. */
+    play(machine2, isMuted = false) {
+      const audio = this.audio, sampleRate = audio?.sampleRate ?? 48e3;
+      const samples = machine2.sound.take(machine2.cpu.clock, machine2.clockRate, sampleRate);
+      if (!samples || !audio || !this.isOn || isMuted) return;
+      const buffer = audio.createBuffer(1, samples.length, sampleRate);
+      buffer.copyToChannel(samples.map((sample) => sample * VOLUME), 0);
+      const source = audio.createBufferSource();
+      source.buffer = buffer;
+      source.connect(audio.destination);
+      if (this.queuedUntil < audio.currentTime) this.queuedUntil = audio.currentTime + SOUND_DELAY;
+      source.start(this.queuedUntil);
+      this.queuedUntil += buffer.duration;
+    }
+  };
+
+  // src/taps.ts
+  var LONGEST_WAIT2 = 5;
+  var Taps = class {
+    /**
+     * @param hasTakenKey whether the program has dealt with the last key it was given
+     * @param clockRate T-states per second
+     * @param hold how long a key stays down at least, in T-states
+     */
+    constructor(keyboard, hasTakenKey2, clockRate, hold) {
+      this.keyboard = keyboard;
+      this.hasTakenKey = hasTakenKey2;
+      this.clockRate = clockRate;
+      this.hold = hold;
+      this.waiting = [];
+      this.down = /* @__PURE__ */ new Set();
+      this.pressedAt = -Infinity;
+      /**
+       * Whether the program seems to take keys the way BASIC's INKEY$ does. One that only looks
+       * at the keyboard's memory never does, and its keys mustn't be held up.
+       */
+      this.takesKeys = true;
+    }
+    /** A finger goes down on a key. Pass the result to release when it comes up. */
+    press(key, modifiers = []) {
+      const tap = { key, modifiers, released: false };
+      this.waiting.push(tap);
+      return tap;
+    }
+    release(tap) {
+      tap.released = true;
+      if (!this.down.delete(tap)) return;
+      this.keyboard.release(tap.key);
+      for (const modifier of tap.modifiers) {
+        if (![...this.down].some((other) => other.modifiers.includes(modifier))) this.keyboard.release(modifier);
+      }
+    }
+    /** Presses the next key in line if its turn has come. Call this between runs of the machine. */
+    update(clock) {
+      const tap = this.waiting[0];
+      if (!tap || !this.isReady(clock)) return;
+      this.waiting.shift();
+      for (const modifier of tap.modifiers) this.keyboard.press(modifier);
+      this.keyboard.press(tap.key);
+      this.down.add(tap);
+      this.latest = tap;
+      this.pressedAt = clock;
+      if (tap.released) this.release(tap);
+    }
+    isReady(clock) {
+      const waited = clock - this.pressedAt;
+      if (waited < this.hold * (this.latest?.released ? 2 : 1)) return false;
+      if (this.hasTakenKey()) {
+        this.takesKeys = true;
+      } else if (this.takesKeys && waited < LONGEST_WAIT2 * this.clockRate) {
+        return false;
+      } else {
+        this.takesKeys = false;
+      }
+      return true;
+    }
+  };
+
+  // src/touch-keyboard.ts
+  var plain = (characters) => [...characters].map((label) => ({ key: strokeFor(label).key, label, width: 1 }));
+  var shiftCap = { key: SHIFT, label: "SHIFT", width: 1.6 };
+  var ROWS = [
+    [...plain("1234567890:-"), { key: BREAK, label: "BREAK", width: 1.8 }],
+    [...plain("@QWERTYUIOP"), { key: CLEAR2, label: "CLEAR", width: 1.6 }],
+    [...plain("ASDFGHJKL;"), { key: ENTER, label: "ENTER", width: 2 }],
+    [shiftCap, ...plain("ZXCVBNM,./"), shiftCap],
+    [
+      { key: LEFT2, label: "←", width: 1.8, name: "Left arrow" },
+      { key: UP, label: "↑", width: 1.8, name: "Up arrow" },
+      { key: SPACE, label: "SPACE", width: 5 },
+      { key: DOWN, label: "↓", width: 1.8, name: "Down arrow" },
+      { key: RIGHT, label: "→", width: 1.8, name: "Right arrow" }
+    ]
+  ];
+  var MODEL_4_ROW = [
+    { key: CONTROL, label: "CTRL", width: 1.5, name: "Control" },
+    { key: CAPS, label: "CAPS", width: 1.5 },
+    { key: F1, label: "F1", width: 1 },
+    { key: F2, label: "F2", width: 1 },
+    { key: F3, label: "F3", width: 1 }
+  ];
+  var NEXT_STATE = { "off": "next key", "next key": "locked", "locked": "off" };
+  var TouchKeyboard = class {
+    /**
+     * @param taps gives the taps of the machine that is running now
+     * @param hasModel4Keys whether to show the row of keys that only a Model 4 has
+     */
+    constructor(container, taps2, hasModel4Keys = false) {
+      this.container = container;
+      this.taps = taps2;
+      this.modifiers = /* @__PURE__ */ new Map([
+        [SHIFT, { state: "off", caps: [] }],
+        [CONTROL, { state: "off", caps: [] }]
+      ]);
+      /** What lets go of the key under each finger. */
+      this.fingers = /* @__PURE__ */ new Map();
+      for (const caps of hasModel4Keys ? [MODEL_4_ROW, ...ROWS] : ROWS) {
+        const row = document.createElement("div");
+        row.classList.toggle("low", caps === MODEL_4_ROW);
+        row.append(...caps.map((cap) => this.makeCap(cap)));
+        container.append(row);
+      }
+      container.addEventListener("touchstart", (event) => event.preventDefault(), { passive: false });
+      container.addEventListener("contextmenu", (event) => event.preventDefault());
+      window.addEventListener("blur", () => this.releaseAll());
+    }
+    makeCap(cap) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.style.flexGrow = String(cap.width);
+      const shifted = shiftedCharacter(cap.key);
+      if (shifted) {
+        const small = document.createElement("small");
+        small.textContent = shifted;
+        button.append(small);
+      }
+      button.classList.toggle("two", shifted !== void 0 || cap.label === "0");
+      button.classList.toggle("word", cap.label.length > 1);
+      button.append(cap.label);
+      button.setAttribute("aria-label", cap.name ?? cap.label);
+      const modifier = this.modifiers.get(cap.key);
+      if (modifier) {
+        modifier.caps.push(button);
+        button.setAttribute("aria-pressed", "false");
+      }
+      const lift = (event) => {
+        this.fingers.get(event.pointerId)?.();
+        this.fingers.delete(event.pointerId);
+        button.classList.remove("down");
+      };
+      button.addEventListener("mousedown", (event) => event.preventDefault());
+      button.addEventListener("pointerdown", (event) => {
+        if (event.button !== 0) return;
+        button.setPointerCapture(event.pointerId);
+        button.classList.add("down");
+        this.fingers.set(event.pointerId, this.press(cap.key));
+      });
+      button.addEventListener("pointerup", lift);
+      button.addEventListener("pointercancel", lift);
+      button.addEventListener("click", (event) => {
+        if (event.detail === 0) this.press(cap.key)();
+      });
+      return button;
+    }
+    /** Presses a key and returns what lets go of it. */
+    press(key) {
+      const taps2 = this.taps(), modifier = this.modifiers.get(key);
+      const active = [...this.modifiers].filter(([, { state }]) => state !== "off").map(([active2]) => active2);
+      const tap = taps2.press(key, modifier ? [] : active);
+      if (modifier) {
+        this.setModifier(key, NEXT_STATE[modifier.state]);
+      } else {
+        for (const used of active) {
+          if (this.modifiers.get(used)?.state === "next key") this.setModifier(used, "off");
+        }
+      }
+      return () => taps2.release(tap);
+    }
+    setModifier(key, state) {
+      const modifier = this.modifiers.get(key);
+      modifier.state = state;
+      for (const cap of modifier.caps) {
+        cap.setAttribute("aria-pressed", String(state !== "off"));
+        cap.classList.toggle("locked", state === "locked");
+      }
+    }
+    releaseAll() {
+      for (const release of this.fingers.values()) release();
+      this.fingers.clear();
+      this.container.querySelectorAll(".down").forEach((cap) => cap.classList.remove("down"));
+    }
+  };
+
+  // src/player.ts
+  var LONGEST_FRAME = 0.1;
+  var TOOLS_TIME = 4e3;
+  var COLORS_TIME = 15e3;
+  var BACKGROUNDS = [
+    { name: "Nearly black", color: "#0c0e10" },
+    { name: "Gray green", color: "#374441" },
+    { name: "Dark green", color: "#12301f" },
+    { name: "Dark blue", color: "#14284b" },
+    { name: "Dark brown", color: "#33241a" }
+  ];
+  var FAVORITE = "trs80-emulator-background";
+  var ERASE = "Erase saves";
+  var ERASE_FOR_SURE = "Erase them?";
+  var DISK_FILE = /\.(dsk|jv1|jv3|dmk)$/i;
+  var element = (id) => document.getElementById(id);
+  var settings = new URLSearchParams(location.search);
+  var canvas = element("screen");
+  var stage = element("stage");
+  var message = element("message");
+  var colorMenu = element("color");
+  var runButton = element("run");
+  var eraseButton = element("erase");
+  var look = settings.get("look") ?? "silver";
+  var isTube = look === "green" || look === "amber";
+  document.body.dataset.look = look;
+  var display = new Display(canvas, isTube);
+  var speaker = new Speaker(element("sound"));
+  var model = settings.get("model") === "3" ? 3 : settings.get("model") === "4" ? 4 : 1;
+  var romModel = model === 4 ? 3 : model;
+  var hostKeyboard = new HostKeyboard(canvas, () => machine?.keyboard, model === 4);
+  var memoryBytes = (Number(settings.get("ram")) || 48) * 1024;
+  var machine;
+  var launcher;
+  var taps;
+  var pace;
+  var rom;
+  var program;
+  var saves;
+  function say(text, isError = false) {
+    message.textContent = text;
+    message.hidden = !text;
+    message.classList.toggle("error", isError);
+  }
+  async function load(address, what) {
+    let response;
+    try {
+      response = await fetch(address);
+    } catch {
+      throw new Error(`${what} couldn't be loaded from ${address.host}. Another site has to allow this one to use its files.`);
+    }
+    if (!response.ok) throw new Error(`${what} couldn't be loaded (error ${response.status}).`);
+    return new Uint8Array(await response.arrayBuffer());
+  }
+  async function loadRom() {
+    const name = `Model ${"I".repeat(romModel)}`;
+    const address = new URL(settings.get("rom") ?? "", location.href);
+    if (!settings.get("rom") || address.origin !== location.origin) throw new Error("This page was opened without the site's ROM.");
+    address.searchParams.set("model", String(romModel));
+    const response = await fetch(address);
+    if (response.status === 404) {
+      throw new Error(`This site has no ${name} ROM yet. Its owner can add one in the plugin's settings.`);
+    }
+    if (!response.ok) throw new Error(`The ${name} ROM couldn't be loaded (error ${response.status}).`);
+    return new Uint8Array(await response.arrayBuffer());
+  }
+  async function loadFile() {
+    const file = settings.get("file");
+    if (!file) return;
+    const address = new URL(file, location.href);
+    const isBlob = address.protocol === "blob:" && address.origin === location.origin;
+    if (!isBlob && !/^https?:$/.test(address.protocol)) throw new Error("The program's address isn't a web address.");
+    const name = isBlob ? "" : decodeURIComponent(address.pathname.split("/").pop() ?? "");
+    const bytes = await load(address, name || "The program");
+    if (!DISK_FILE.test(name)) {
+      program = readProgram(name, bytes);
+      return;
+    }
+    const site = settings.get("saves") ? new URL(settings.get("saves"), location.href) : void 0;
+    saves = new Saves(bytes, address, site?.origin === location.origin ? site : void 0, (text) => say(text, true));
+  }
+  async function start() {
+    machine = void 0;
+    await saves?.load();
+    const disk = saves?.disk;
+    machine = new Machine(rom, model, disk && [disk], memoryBytes);
+    launcher = new Launcher(machine, program);
+    launcher.done = disk !== void 0;
+    const running = machine;
+    taps = new Taps(machine.keyboard, () => hasTakenKey(running), machine.clockRate, machine.keyboard.hold);
+    pace = new Pace(machine, settings.get("disks") !== "original", () => taps?.update(running.cpu.clock));
+    hostKeyboard.clear();
+    display.show(machine);
+    say(model === 1 && disk?.startsInDoubleDensity ? "This disk is in double density, which a Model I can't start from. Set the program to Model III." : "");
+  }
+  var isLoaded = false;
+  var isStarting = false;
+  var previous = performance.now();
+  function frame(now) {
+    const elapsed = Math.min(LONGEST_FRAME, Math.max(0, (now - previous) / 1e3));
+    previous = now;
+    if (machine) {
+      pace?.run(elapsed);
+      try {
+        launcher?.update();
+      } catch (error) {
+        say(error.message, true);
+      }
+      saves?.update(now);
+      eraseButton.hidden = !saves?.hasOwn || saves.isShared;
+      speaker.play(machine, pace?.hurried);
+      display.update();
+    }
+    requestAnimationFrame(frame);
+  }
+  async function run() {
+    runButton.hidden = true;
+    canvas.focus();
+    say("Loading…");
+    try {
+      [rom] = await Promise.all([loadRom(), loadFile()]);
+      isLoaded = true;
+    } catch (error) {
+      say(error.message, true);
+      return;
+    }
+    await restart();
+  }
+  async function restart() {
+    if (!isLoaded || isStarting) return;
+    isStarting = true;
+    try {
+      await start();
+    } catch (error) {
+      say(error.message, true);
+    }
+    isStarting = false;
+  }
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) saves?.keep();
+  });
+  window.addEventListener("pagehide", () => saves?.keep());
+  element("reset").addEventListener("click", () => {
+    restart();
+    canvas.focus();
+  });
+  eraseButton.addEventListener("click", async () => {
+    if (eraseButton.textContent === ERASE) {
+      eraseButton.textContent = ERASE_FOR_SURE;
+      showTools(true);
+      return;
+    }
+    eraseButton.textContent = ERASE;
+    canvas.focus();
+    machine = void 0;
+    await saves?.erase();
+    restart();
+  });
+  eraseButton.addEventListener("blur", () => {
+    eraseButton.textContent = ERASE;
+  });
+  element("sound").addEventListener("click", () => canvas.focus());
+  colorMenu.addEventListener("change", () => {
+    setColor(colorMenu.value);
+    canvas.focus();
+  });
+  function setColor(color2) {
+    display.setColor(color2);
+    canvas.style.setProperty("--glow", PHOSPHOR[color2].join(" "));
+  }
+  var toolsTimer = 0;
+  function showTools(shown) {
+    stage.classList.toggle("active", shown);
+    clearTimeout(toolsTimer);
+    if (!shown) showColors(false);
+    else if (!isPicking) toolsTimer = window.setTimeout(() => showTools(isTabbingTools()), colorPanel.hidden ? TOOLS_TIME : COLORS_TIME);
+  }
+  function isTabbingTools() {
+    return element("tools").querySelector(":is(button, input, select):focus-visible") !== null;
+  }
+  stage.addEventListener("pointermove", (event) => {
+    if (event.pointerType === "mouse") showTools(true);
+  });
+  stage.addEventListener("pointerleave", (event) => {
+    if (event.pointerType === "mouse" && colorPanel.hidden) showTools(false);
+  });
+  canvas.addEventListener("pointerdown", (event) => {
+    if (event.pointerType !== "mouse") showTools(!stage.classList.contains("active"));
+  });
+  var colorPanel = element("colors");
+  var colorsButton = element("colors-button");
+  var ownBackground = element("own-background");
+  var isPicking = false;
+  function showColors(shown) {
+    colorPanel.hidden = !shown;
+    colorsButton.setAttribute("aria-expanded", String(shown));
+  }
+  colorsButton.addEventListener("click", () => {
+    showColors(colorPanel.hidden);
+    showTools(true);
+    canvas.focus();
+  });
+  colorPanel.addEventListener("pointerdown", () => showTools(true));
+  var isColor = (text) => /^#[0-9a-f]{6}$/i.test(text ?? "");
+  var siteSetting = `#${settings.get("background")}`;
+  var siteBackground = isColor(siteSetting) ? siteSetting : BACKGROUNDS[0].color;
+  function favorite() {
+    try {
+      const kept = localStorage.getItem(FAVORITE);
+      return isColor(kept) ? kept : void 0;
+    } catch {
+      return void 0;
+    }
+  }
+  function keepFavorite(color2) {
+    try {
+      if (color2) localStorage.setItem(FAVORITE, color2);
+      else localStorage.removeItem(FAVORITE);
+    } catch {
+    }
+    showBackground(color2);
+  }
+  var swatches = [{ name: "This site's color", color: void 0 }, ...BACKGROUNDS].map(({ name, color: color2 }) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.title = name;
+    button.setAttribute("aria-label", name);
+    if (color2) {
+      button.className = "swatch";
+      button.style.background = color2;
+    } else {
+      button.textContent = "Default";
+    }
+    button.addEventListener("click", () => {
+      keepFavorite(color2);
+      canvas.focus();
+    });
+    ownBackground.before(button);
+    return { button, color: color2 };
+  });
+  function showBackground(own) {
+    const color2 = own ?? siteBackground;
+    document.body.style.setProperty("--glass", color2);
+    ownBackground.value = color2;
+    for (const swatch of swatches) swatch.button.setAttribute("aria-pressed", String(swatch.color === own));
+  }
+  ownBackground.addEventListener("click", () => {
+    isPicking = true;
+    showTools(true);
+  });
+  ownBackground.addEventListener("input", () => showBackground(ownBackground.value));
+  ownBackground.addEventListener("change", () => {
+    keepFavorite(ownBackground.value);
+    canvas.focus();
+  });
+  for (const event of ["change", "blur"]) ownBackground.addEventListener(event, () => {
+    isPicking = false;
+    if (!colorPanel.hidden) showTools(true);
+  });
+  showBackground(favorite());
+  showTools(true);
+  window.addEventListener("focus", () => {
+    if (document.activeElement === document.body) canvas.focus();
+  });
+  var touchKeyboard = element("keyboard");
+  var keyboardButton = element("show-keyboard");
+  var keyboardSetting = settings.get("kbd") ?? "auto";
+  function showKeyboard(shown) {
+    touchKeyboard.hidden = !shown;
+    document.body.classList.toggle("with-keyboard", shown);
+    keyboardButton.setAttribute("aria-expanded", String(shown));
+  }
+  var idleTaps = new Machine(new Uint8Array(1), 1).keyboard;
+  new TouchKeyboard(touchKeyboard, () => taps ?? new Taps(idleTaps, () => true, 1, 0), model === 4);
+  keyboardButton.hidden = keyboardSetting === "off";
+  showKeyboard(keyboardSetting === "show" || keyboardSetting === "auto" && matchMedia("(pointer: coarse)").matches);
+  keyboardButton.addEventListener("click", () => {
+    showKeyboard(touchKeyboard.hidden);
+    canvas.focus();
+  });
+  var fullScreenButton = element("full-screen");
+  var isFramed = window.parent !== window;
+  var isStretched = false;
+  fullScreenButton.hidden = settings.get("fullscreen") === "off" || !document.fullscreenEnabled && !isFramed;
+  fullScreenButton.addEventListener("click", async () => {
+    canvas.focus();
+    if (document.fullscreenElement) {
+      await document.exitFullscreen();
+      return;
+    }
+    try {
+      if (!isStretched && document.fullscreenEnabled) {
+        await document.documentElement.requestFullscreen();
+        return;
+      }
+    } catch {
+    }
+    if (!isFramed) return;
+    isStretched = !isStretched;
+    window.parent.postMessage({ trs80: isStretched ? "maximize" : "restore" }, "*");
+    fullScreenButton.setAttribute("aria-pressed", String(isStretched));
+  });
+  document.addEventListener("fullscreenchange", () => {
+    fullScreenButton.setAttribute("aria-pressed", String(document.fullscreenElement !== null));
+    showTools(false);
+  });
+  var color = isTube ? look : settings.get("color") ?? "";
+  if ([...colorMenu.options].some((option) => option.value === color)) colorMenu.value = color;
+  setColor(colorMenu.value);
+  runButton.addEventListener("click", run);
+  if (settings.get("start") === "auto") run();
+  else runButton.hidden = false;
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

@@ -1,21 +1,19 @@
 {
   "name": "trs80-player",
-  "version": "1.6.1",
-  "description": "The emulator page of the TRS-80 Player WordPress plugin: runs TRS-80 programs in the browser, with an on-screen keyboard.",
+  "version": "2.0.0",
+  "description": "The TRS-80 Model I, III and 4 emulator of the TRS-80 Player WordPress plugin.",
   "author": "Steve Brown <steve@80retro.com> (https://stevebrown.net/)",
-  "license": "GPL-2.0-or-later",
+  "license": "MIT",
   "homepage": "https://80retro.com/trs80-player/",
   "private": true,
   "scripts": {
     "check": "tsc -p .",
-    "build": "tsc -p . && esbuild player.ts --bundle --minify --format=iife --target=es2020 --legal-comments=none --banner:js=\"/*! TRS-80 Player emulator page. Copyright (C) 2026 Steve Brown, GPL-2.0-or-later. Includes the TRS-80 emulator by Lawrence Kesteloot and Strongly Typed Events by Kees C. Bakker (MIT). See THIRD-PARTY-LICENSES.txt. Source: the plugin's source folder. */\" --outfile=../player/trs80-player.js"
-  },
-  "dependencies": {
-    "trs80-base": "2.3.1",
-    "trs80-emulator": "2.3.1",
-    "trs80-emulator-web": "2.3.1"
+    "build": "tsc -p . && esbuild src/player.ts src/rom-settings.ts --bundle --format=iife --target=es2020 --charset=utf8 --outdir=build && node build.mjs",
+    "demo": "z80asm -o build/demo.bin tests/demo/demo.asm && node tests/demo/embed.mjs build/demo.bin tests/demo/demo-rom.ts",
+    "test": "tsc -p . && esbuild tests/*.test.ts --bundle --platform=node --format=esm --out-extension:.js=.mjs --outdir=build/tests && node --test build/tests/*.mjs"
   },
   "devDependencies": {
+    "@types/node": "22.10.2",
     "esbuild": "0.28.2",
     "typescript": "4.9.5"
   }

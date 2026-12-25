@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<!-- By Steve Brown of 80retro.com with a solid assist from Claude. Copyright (C) 2026 Steve Brown. MIT License. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>TRS-80</title>
+<style>
+/* The looks, which the site's owner chooses from. player.ts puts the name on the body. */
+body { --case: #b9bcbd; --frame: #1b1c1d; --rim: #8b8f91; --glass: #0c0e10; --key: #1b1c1e; --key-edge: #000; --key-side: #000; --key-text: #fff; --key-small: #d5d9dc; --key-down: #4b5054; --lit-key: #e4e7ea; --lit-key-text: #17191c; --lock: #0b5cad; }
+body[data-look="cream"] { --case: #e9e6df; --frame: #d3cec1; --rim: #b7b2a6; --key: #fbfaf7; --key-edge: #b7b2a6; --key-side: #b7b2a6; --key-text: #24282b; --key-small: #5f5a50; --key-down: #d3cec1; --lit-key: #24282b; --lit-key-text: #fff; }
+body[data-look="green"] { --case: #0a0b0a; --frame: #0d140e; --rim: #2c6b3c; --key: #0d140e; --key-edge: #2c6b3c; --key-side: #18381f; --key-text: #6ff590; --key-small: #57c274; --key-down: #2c6b3c; --lit-key: #6ff590; --lit-key-text: #0a0b0a; --lock: #fff; }
+body[data-look="amber"] { --case: #0c0a07; --frame: #171007; --rim: #7a5418; --key: #171007; --key-edge: #7a5418; --key-side: #402c0d; --key-text: #ffc45c; --key-small: #d09a43; --key-down: #7a5418; --lit-key: #ffc45c; --lit-key-text: #0c0a07; --lock: #fff; }
+/* --glow is the color of the screen's dots. */
+:is([data-look="green"], [data-look="amber"]) #screen { filter: drop-shadow(0 0 2px rgb(var(--glow) / 0.55)) drop-shadow(0 0 9px rgb(var(--glow) / 0.4)); }
+html, body { height: 100%; }
+body { display: flex; flex-direction: column; margin: 0; overflow: hidden; background: var(--case); color: #e4e7ea; font: 15px/1.4 system-ui, sans-serif; }
+#stage { position: relative; flex: 1 1 0; min-height: 0; margin: 8px; border: 8px solid var(--frame); border-radius: 14px; background: var(--glass); box-shadow: 0 0 0 1px var(--rim); }
+.with-keyboard #stage { margin-bottom: 0; }
+:fullscreen #stage { margin: 0; border: 0; border-radius: 0; }
+#screen { position: absolute; inset: 0; box-sizing: border-box; width: 100%; height: 100%; padding: 2%; object-fit: contain; outline: none; }
+#tools { position: absolute; left: 8px; right: 8px; bottom: 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; pointer-events: none; }
+#tools > * { pointer-events: auto; }
+/* Out of the way of the program, except just after the mouse moves or a tap on the screen. */
+#tools button, #colors { visibility: hidden; white-space: nowrap; }
+#stage.active #tools * { visibility: visible; }
+@media (pointer: coarse) { #tools .corner { visibility: visible; } }
+#colors { flex: 1 0 100%; box-sizing: border-box; max-width: 340px; padding: 8px 10px; border: 1px solid #5c646c; border-radius: 8px; background: #2b3035; }
+#colors[hidden] { display: none; }
+#colors .row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+#colors .row + .row { margin-top: 8px; }
+#colors .row > span { margin-right: 6px; }
+#backgrounds > span { flex-basis: 100%; }
+#colors .swatch, #own-background { width: 30px; height: 30px; padding: 0; border: 2px solid #8b949c; border-radius: 50%; }
+#backgrounds button[aria-pressed="true"] { border-color: #fff; box-shadow: 0 0 0 2px #6cb4ff; }
+#own-background { border-radius: 5px; background: none; cursor: pointer; }
+#tools .break { flex-basis: 100%; height: 0; }
+#tools .space { flex: 1; }
+#tools .corner { flex: none; width: 38px; padding: 0; opacity: 0.55; }
+#tools .corner:hover, #tools .corner:focus-visible, #stage.active .corner { opacity: 1; }
+#tools svg { display: block; margin: auto; }
+button, select { box-sizing: border-box; height: 34px; padding: 0 12px; border: 1px solid #5c646c; border-radius: 5px; background: #2b3035; color: inherit; font: inherit; cursor: pointer; }
+button:focus-visible, select:focus-visible { outline: 3px solid #6cb4ff; outline-offset: 1px; }
+#run { position: absolute; inset: 0; margin: auto; width: max-content; height: 52px; padding: 0 26px; border-color: #e4e7ea; font-size: 18px; font-weight: 600; }
+#message { position: absolute; left: 0; right: 0; top: 0; margin: 0; padding: 10px 14px; background: #2b3035; }
+#message.error { background: #5a2320; }
+.keyboard { flex: none; display: grid; gap: 3px; box-sizing: border-box; width: 100%; max-width: 620px; margin: 0 auto; padding: 6px; user-select: none; -webkit-user-select: none; touch-action: none; }
+.keyboard > div { display: flex; gap: 3px; }
+.keyboard button { position: relative; flex: 1 1 0; min-width: 0; height: clamp(26px, 7vh, 46px); padding: 0; background: var(--key); border-color: var(--key-edge); color: var(--key-text); box-shadow: inset 0 -3px 0 var(--key-side); font-size: 16px; line-height: 1; touch-action: none; -webkit-touch-callout: none; }
+.keyboard button.word { font-size: 11px; }
+.keyboard .low button { height: clamp(22px, 4.6vh, 30px); }
+.keyboard .two { padding-top: 9px; }
+.keyboard small { position: absolute; top: 3px; right: 4px; color: var(--key-small); font-size: 10px; }
+.keyboard button.down { background: var(--key-down); box-shadow: none; }
+.keyboard button[aria-pressed="true"] { background: var(--lit-key); color: var(--lit-key-text); }
+.keyboard button[aria-pressed="true"] small { color: inherit; }
+.keyboard button.locked { box-shadow: 0 0 0 3px var(--lock); }
+@media (max-width: 480px) {
+#stage { margin: 5px; border-width: 5px; }
+button, select { padding: 0 9px; }
+}
+@media (max-width: 380px) {
+.keyboard button.word { font-size: 10px; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+body.with-keyboard { flex-direction: row; align-items: center; }
+.with-keyboard #stage { align-self: stretch; }
+.with-keyboard .keyboard { width: 46%; padding: 4px; gap: 3px; }
+.keyboard button { height: clamp(26px, 14vh, 46px); }
+.keyboard .low button { height: clamp(20px, 8vh, 30px); }
+}
+[hidden], .keyboard[hidden] { display: none; }
+</style>
+</head>
+<body>
+<div id="stage">
+<canvas id="screen" tabindex="0" aria-label="TRS-80 screen. Click it to type."></canvas>
+<button id="run" type="button" hidden>Click to run</button>
+<div id="tools">
+<div id="colors" role="group" aria-label="Colors" hidden>
+<label class="row"><span>Text</span><select id="color" aria-label="Screen color">
+<option value="white">White</option>
+<option value="green">Green</option>
+<option value="amber">Amber</option>
+</select></label>
+<div id="backgrounds" class="row" role="group" aria-label="Background"><span>Background</span><input id="own-background" type="color" title="Another color" aria-label="Another color"></div>
+</div>
+<span class="break"></span>
+<button id="reset" type="button">Reset</button>
+<button id="sound" type="button" aria-pressed="false">Sound on</button>
+<button id="erase" type="button" hidden>Erase saves</button>
+<button id="colors-button" type="button" aria-expanded="false" aria-controls="colors">Colors</button>
+<span class="space"></span>
+<button id="show-keyboard" class="corner" type="button" title="On-screen keyboard" aria-label="On-screen keyboard" aria-controls="keyboard" aria-expanded="false"><svg width="22" height="16" viewBox="0 0 22 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="1" y="1" width="20" height="14" rx="2"/><path d="M5 5h1m3 0h1m3 0h1m3 0h1M5 8h1m3 0h1m3 0h1m3 0h1M7 11.5h8"/></svg></button>
+<button id="full-screen" class="corner" type="button" title="Full screen" aria-label="Full screen" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M1 6V1h5m4 0h5v5m0 4v5h-5m-4 0H1v-5"/></svg></button>
+</div>
+<p id="message" role="status" hidden></p>
+</div>
+<div id="keyboard" class="keyboard" role="group" aria-label="TRS-80 keyboard" hidden></div>
+<script>/* player.js goes here */</script>
+</body>
+</html>

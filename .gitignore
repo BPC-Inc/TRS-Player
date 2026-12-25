@@ -1,6 +1,10 @@
 # Build tools for the emulator page (npm install in source/ restores them)
 node_modules/
 source/node_modules/
+source/build/
+
+# Processor tests with their own licenses (see source/README.md)
+source/fixtures/
 
 # Plugin zips made for upload, except the released one kept in the repository
 *.zip
