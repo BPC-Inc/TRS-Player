@@ -1,5 +1,6 @@
 /*
  * TRS-80 Player: opens the emulator in a popup when a Play button is clicked.
+ * By Steve Brown of 80retro.com with a solid assist from Claude.
  * Author: Steve Brown <steve@80retro.com> (https://stevebrown.net/)
  * Copyright (C) 2026 Steve Brown. License: GPL-2.0-or-later (see LICENSE).
  */

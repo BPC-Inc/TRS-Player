@@ -2,6 +2,7 @@
  * TRS-80 Player: the "Choose from Media Library" buttons on a program's edit screen and on the
  * settings page. Each button fills the field its data-target names; data-type="image" shows
  * only images.
+ * By Steve Brown of 80retro.com with a solid assist from Claude.
  * Author: Steve Brown <steve@80retro.com> (https://stevebrown.net/)
  * Copyright (C) 2026 Steve Brown. License: GPL-2.0-or-later (see LICENSE).
  */
@@ -26,6 +27,11 @@ jQuery(function ($) {
             });
         }
         frames[target].open();
+    });
+
+    // Picking a background color means using it.
+    $(document).on("input", ".trs80-background", function () {
+        $("[name='" + this.name + "_own'][value='1']").prop("checked", true);
     });
 
     // On the settings page, show a chosen icon at once.
